@@ -1,0 +1,126 @@
+# erc8441-ts
+
+Independent TypeScript implementation of [ERC-8441](https://eips.ethereum.org/EIPS/eip-8441), ERC-5564 `schemeId` 3: hybrid ML-KEM-768 and secp256k1 stealth addresses. It also has ERC-5564 Announcer and ERC-6538 registry calldata helpers.
+
+This is a standalone package. It shares no code with the Rust reference ([pq-stealth-scheme3-public](https://github.com/namnc/pq-stealth-scheme3-public)) or `kohaku-stealth` in [kohaku-rs](https://github.com/ethereum/kohaku-rs). The tests check that this implementation and those fixtures agree.
+
+Not audited. Spending stays on secp256k1, so a quantum attacker can still spend from a stealth address. The scheme protects the announcement layer only (see the ERC).
+
+Dependencies: `@noble/curves`, `@noble/hashes`, `@noble/post-quantum`. No network calls and no key storage: the host wallet supplies keys and logs.
+
+## Quick start
+
+```ts
+import {
+  bindScanner,
+  decodeAnnouncementLog,
+  decodeMetaAddress,
+  deriveKeys,
+  encodeAnnounce,
+  generateStealthAddress,
+  scanAnnouncement,
+  spendKey,
+} from 'erc8441-ts';
+
+// Recipient: keys from a 32-byte master (HKDF, same derivation as kohaku-stealth).
+const me = deriveKeys(master);
+// me.metaAddress  1250 B, register with ERC-6538 registerKeys(3, meta)
+// me.masterKey    32 B spending key, never leaves the owner
+// me.trackingKey  96 B viewing key, may go to a scanning service
+
+// Sender: one-time address and the announcement for it.
+const payment = generateStealthAddress(me.metaAddress);
+const announceCalldata = encodeAnnounce({
+  stealthAddress: payment.stealthAddress,
+  ephemeralPubKey: payment.ephemeralPubKey, // epk || ct, 1121 B
+  metadata: Uint8Array.of(payment.viewTag),
+});
+// Send `announceCalldata` to the Announcer, then fund payment.stealthAddress.
+
+// Recipient: scan logs.
+const scanner = bindScanner(me.trackingKey, decodeMetaAddress(me.metaAddress));
+
+for (const log of logs) {
+  const announcement = decodeAnnouncementLog(log);
+  const match = announcement && scanAnnouncement(scanner, announcement);
+
+  if (match) {
+    const privateKey = spendKey(me.masterKey, match); // controls match.stealthAddress
+  }
+}
+```
+
+## API
+
+| Function | Side | What it does |
+| --- | --- | --- |
+| `generateKeys(seed)`, `generateRandomKeys()` | recipient | ERC-8441 section 2.1 from a 128-byte seed, or from the CSPRNG |
+| `deriveKeys(master, index?)`, `deriveKeygenSeed` | recipient | HKDF-SHA256 seed derivation, compatible with `kohaku-stealth` |
+| `encodeMetaAddress`, `decodeMetaAddress`, `metaAddressToUri`, `parseMetaAddressUri` | both | 1250-byte meta-address with full validation, including the FIPS 203 `ek` check |
+| `generateStealthAddress(meta)` | sender | one-time address, `epk \|\| ct`, view tag |
+| `createScanner`, `bindScanner` | recipient | cache `ek`, `dk` and keys once. `bindScanner` also checks the tracking key against the meta-address |
+| `scanAnnouncement`, `scanAnnouncements` | recipient | section 2.5, with every skip of section 2.7. Matches are deduplicated |
+| `checkStealthAddress`, `computeStealthKey` | recipient | the ERC-5564 methods of section 2.8 |
+| `spendKey(master, match)` | recipient | one-time key, verified against the matched address |
+| `encodeAnnounce`, `encodeRegisterKeys`, `encodeStealthMetaAddressOf`, `decodeStealthMetaAddressResult` | both | calldata for the canonical Announcer `0x55649E01B5Df198D18D95b5cc5051630cfD45564` and registry `0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538` |
+| `decodeAnnouncementLog` | recipient | `Announcement` log to fields. `null` for anything malformed |
+| `nativeTransferMetadata`, `erc20TransferMetadata` | sender | ERC-5564 token metadata after the view tag |
+
+Errors are `StealthError` with a stable `code`. Malformed announcements are never errors: they are skips. Malformed caller keys always are.
+
+Scanning one `schemeId` 3 announcement costs one ECDH and one ML-KEM-768 decapsulation, with no cheaper prefilter. Cache the scanner and reuse it.
+
+## Tests
+
+```shell
+npm test
+```
+
+Also available: `npm run typecheck`, `npm run lint`, and `npm run build`.
+
+No network and no secrets. What the tests run:
+
+| Source | Cases |
+| --- | --- |
+| ERC-8441 `section-1.json` and `section-2.json` | every row (29 of 29) |
+| NIST ACVP ML-KEM-768 (keyGen, encapsulation, decapsulation, encapsulationKeyCheck) | all vendored cases |
+| Payment emitted by the Rust `kohaku-stealth` fixture (`kohaku-rs`) | meta-address, scan, spend key |
+| Rust golden values for the keygen seed derivation | seed bytes |
+| An independent encoder (viem, one-off, `tests/vectors/abi-oracle.json`) | calldata and log encoding |
+
+`tests/vectors/` holds copies. `section-*.json` come from `ethereum/ERCs` `assets/erc-8441/vectors` (CC0). `ml-kem-768-acvp.json` is the subset of NIST ACVP-Server data vendored by the Rust reference's `vectors/tier1`.
+
+A coverage test fails if any official vector row is not exercised by name.
+
+## Interop report (26 November 2026)
+
+This report is for the standalone package in this repository. It is an independent scheme 3 implementation, not a port of the Rust sources.
+
+| Check | Result |
+| --- | --- |
+| Official ERC-8441 vectors (`section-1.json` 6 rows + `section-2.json` 23 rows) | 29 of 29 match, 0 mismatches |
+| Every official vector row is exercised by a test | 29 of 29 |
+| Rust `kohaku-stealth` payment fixture (`tests/vectors/kohaku-rs-payment.json`) | meta-address, announcement scan, and spend key match, 0 mismatches |
+| Rust golden values for HKDF keygen seed derivation (from `namnc/pq-stealth-scheme3-public`) | match |
+| Vendored NIST ACVP ML-KEM-768 cases | all pass |
+| Full unit suite | 120 tests pass, 0 failures |
+
+How to reproduce:
+
+```shell
+npm ci
+npm run typecheck
+npm run lint
+npm test
+```
+
+What this does not claim:
+
+- The package is not audited.
+- Spending keys remain secp256k1, as the ERC specifies. This is not a claim of quantum-safe spending.
+- These results are from the fixtures and official vectors vendored in `tests/vectors/`. They are not a live-network survey.
+- Byte-for-byte agreement with a future Rust or TypeScript revision is not guaranteed if those references change. Re-run the suite against updated fixtures if they do.
+
+## License
+
+MIT. Official ERC-8441 test vectors are CC0, from [ethereum/ERCs](https://github.com/ethereum/ERCs).

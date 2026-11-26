@@ -1,0 +1,66 @@
+{
+  "name": "erc8441-ts",
+  "version": "0.1.0",
+  "license": "MIT",
+  "author": "SiriusTheMaster",
+  "description": "Independent TypeScript implementation of ERC-8441 scheme 3: hybrid ML-KEM-768 and secp256k1 stealth addresses, plus ERC-5564 and ERC-6538 calldata helpers",
+  "type": "module",
+  "private": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/siriusthemaster/erc8441-ts.git"
+  },
+  "bugs": {
+    "url": "https://github.com/siriusthemaster/erc8441-ts/issues"
+  },
+  "homepage": "https://github.com/siriusthemaster/erc8441-ts",
+  "keywords": [
+    "ethereum",
+    "erc-8441",
+    "erc-5564",
+    "erc-6538",
+    "stealth-addresses",
+    "ml-kem",
+    "ml-kem-768"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "test": "vitest run",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit --pretty false",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
+  },
+  "engines": {
+    "node": "^20.19.0 || ^22.13.0 || >=24"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@noble/curves": "^2.2.0",
+    "@noble/hashes": "^2.2.0",
+    "@noble/post-quantum": "^0.5.4"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "@types/node": "^22.19.1",
+    "eslint": "^9.39.1",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.46.4",
+    "vitest": "^3.0.0"
+  }
+}
