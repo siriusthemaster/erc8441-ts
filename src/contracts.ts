@@ -6,6 +6,7 @@ import { checksumAddress } from './curve.ts';
 import { SCHEME_ID } from './constants.ts';
 import { StealthError } from './errors.ts';
 import { decodeMetaAddress, type MetaAddress } from './meta.ts';
+import { SCHEME_3, suiteFor, type HybridSuite } from './suite.ts';
 
 /** `keccak256("Announcement(uint256,address,address,bytes,bytes)")` */
 export const ANNOUNCEMENT_TOPIC: Hex = toHex(keccak_256(utf8ToBytes('Announcement(uint256,address,address,bytes,bytes)')));
@@ -35,13 +36,15 @@ export function encodeAnnounce(call: AnnouncementCall): Hex {
 }
 
 /**
- * Calldata for `registerKeys(uint256 schemeId, bytes stealthMetaAddress)`. A schemeId 3 value is
- * validated first. An empty value is allowed: it clears an entry, which ERC-8441 section 2.3
+ * Calldata for `registerKeys(uint256 schemeId, bytes stealthMetaAddress)`. A value for schemeId 3, or
+ * for any other registered hybrid suite, is validated first. An empty value is allowed: it clears an entry, which ERC-8441 section 2.3
  * recommends for a schemeId 1 entry once a recipient moves to schemeId 3.
  */
 export function encodeRegisterKeys(metaAddress: Uint8Array, schemeId: number = SCHEME_ID): Hex {
-  if (schemeId === SCHEME_ID && metaAddress.length > 0) {
-    decodeMetaAddress(metaAddress);
+  const suite = suiteFor(schemeId);
+
+  if (suite !== undefined && metaAddress.length > 0) {
+    decodeMetaAddress(metaAddress, suite);
   }
 
   return toHex(encodeCall('registerKeys(uint256,bytes)', [uint256(BigInt(schemeId)), bytes(metaAddress)]));
@@ -54,13 +57,17 @@ export function encodeStealthMetaAddressOf(registrant: string | Uint8Array, sche
 
 /**
  * Decode the `eth_call` result of `stealthMetaAddressOf`. `null` for an empty entry, which a sender
- * MUST treat as unregistered. Anything else is validated as a schemeId 3 meta-address.
+ * MUST treat as unregistered. Anything else is validated as a meta-address of `suite` (schemeId 3 by
+ * default).
  */
-export function decodeStealthMetaAddressResult(returnData: string | Uint8Array): MetaAddress | null {
+export function decodeStealthMetaAddressResult(
+  returnData: string | Uint8Array,
+  suite: HybridSuite = SCHEME_3,
+): MetaAddress | null {
   const data = typeof returnData === 'string' ? fromHex(returnData) : returnData;
   const value = decodeBytesAt(data, 0);
 
-  return value.length === 0 ? null : decodeMetaAddress(value);
+  return value.length === 0 ? null : decodeMetaAddress(value, suite);
 }
 
 /** ERC-5564 metadata for a native ETH payment: view tag, `0xeeeeeeee`, `0xEeee...EEeE`, amount. */

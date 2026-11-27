@@ -2,15 +2,15 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { hkdf } from '@noble/hashes/hkdf.js';
 
 import { assertLength, bigIntToBytes, concatBytes, utf8ToBytes } from './bytes.ts';
-import { KEYGEN_SEED_LENGTH, SCALAR_LENGTH, SCHEME_ID } from './constants.ts';
+import { SCALAR_LENGTH } from './constants.ts';
 import { StealthError } from './errors.ts';
 import { generateKeys, type KeyGenOutput } from './keys.ts';
+import { SCHEME_3, type HybridSuite } from './suite.ts';
 
 /** Not from ERC-8441. This is the keygen-seed derivation of the namnc reference and `kohaku-stealth`. */
 const DS_KEYGEN = 'pq-stealth/keygen/v1';
 
-/** `SchemeId3::NAME` in the Rust crates. It is bound into the derivation. */
-export const SCHEME_NAME = 'schemeId 3 (direct KEM, hybrid)';
+export { SCHEME_NAME } from './suite.ts';
 const MAX_ATTEMPTS = 1024;
 
 /**
@@ -48,12 +48,16 @@ export function deriveKeygenSeed(
  * Derive schemeId 3 keys from a 32-byte master, starting at `startIndex`. A seed that keygen
  * rejects (probability about 2^-127) advances the index. Persist `keygenIndex` with the wallet.
  */
-export function deriveKeys(master: Uint8Array, startIndex: number = 0): KeyGenOutput & { keygenIndex: number } {
+export function deriveKeys(
+  master: Uint8Array,
+  startIndex: number = 0,
+  suite: HybridSuite = SCHEME_3,
+): KeyGenOutput & { keygenIndex: number } {
   for (let keygenIndex = startIndex; keygenIndex < startIndex + MAX_ATTEMPTS; keygenIndex++) {
-    const seed = deriveKeygenSeed(master, SCHEME_ID, SCHEME_NAME, keygenIndex, KEYGEN_SEED_LENGTH);
+    const seed = deriveKeygenSeed(master, suite.schemeId, suite.name, keygenIndex, suite.keygenSeedLength);
 
     try {
-      return { ...generateKeys(seed), keygenIndex };
+      return { ...generateKeys(seed, suite), keygenIndex };
     } catch (error) {
       if (!(error instanceof StealthError)) {
         throw error;

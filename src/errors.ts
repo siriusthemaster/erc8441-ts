@@ -8,7 +8,8 @@ export type StealthErrorCode =
   | 'key-mismatch'
   | 'no-valid-offset'
   | 'invalid-hex'
-  | 'invalid-abi';
+  | 'invalid-abi'
+  | 'invalid-suite';
 
 /** Every failure this package throws on purpose. `code` is stable, `message` is for humans. */
 export class StealthError extends Error {
