@@ -6,7 +6,7 @@
  */
 import { cpus, totalmem, release, arch, loadavg } from 'node:os';
 const loadStart = loadavg();
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 
@@ -197,6 +197,7 @@ for (let r = 0; r < RUNS; r++) {
   const h = scanHybrid(); res.scanHybrid.push(h.totalMs); foundH = h.found;
   const e = scanHybridEcPrefilter(); res.scanEc.push(e.totalMs); foundE = e.found; kemRuns = e.kemRuns;
   res.micro.push(micro());
+  console.error(JSON.stringify({ run: r + 1, senderClassicUs: res.senderClassic.at(-1), senderHybridUs: res.senderHybrid.at(-1), scanClassicMs: c.totalMs, scanHybridMs: h.totalMs, scanEcMs: e.totalMs }));
 }
 
 const microKeys = Object.keys(res.micro[0]!);
@@ -207,11 +208,12 @@ const result = {
     os: `${process.platform} ${release()} ${arch()}`, node: process.version, threadsUsed: 1,
     loadavg1mStart: +loadStart[0]!.toFixed(2), loadavg1mEnd: +loadavg()[0]!.toFixed(2),
   },
-  libs: {
-    '@noble/curves': (await import('@noble/curves/package.json', { with: { type: 'json' } })).default.version,
-    '@noble/post-quantum': (await import('@noble/post-quantum/package.json', { with: { type: 'json' } })).default.version,
-    '@noble/hashes': (await import('@noble/hashes/package.json', { with: { type: 'json' } })).default.version,
-  },
+  libs: Object.fromEntries(
+    ['@noble/curves', '@noble/post-quantum', '@noble/hashes'].map((name) => [
+      name,
+      JSON.parse(readFileSync(new URL(`../node_modules/${name}/package.json`, import.meta.url), 'utf8')).version as string,
+    ]),
+  ),
   params: { runs: RUNS, announcements: N_ANN, mine: N_MINE, foreignRecipients: N_OTHERS, senderOps: SENDER_OPS, microOps: MICRO_OPS },
   sizes,
   sender_us_per_payment: { classic: stat(res.senderClassic), hybrid: stat(res.senderHybrid) },
