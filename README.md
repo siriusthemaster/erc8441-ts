@@ -134,6 +134,15 @@ const scanner = bindScanner(me.trackingKey, decodeMetaAddress(me.metaAddress, su
 
 `ML_KEM_1024` ships only to prove the swap end to end in `tests/agility.test.ts`. It is not part of ERC-8441.
 
+## Retiring a suite
+
+A recipient retires a suite by clearing its ERC-6538 entry (`encodeRegisterKeys(new Uint8Array(0), schemeId)`). That stops senders who read the registry, not wallets that cached the old meta-address, so a payment can still arrive under the retired suite.
+
+- `selectSuite(entries, preference)`: sender side. Takes a fresh registry read and the sender's preference order, and returns the first suite with a non-empty, valid entry. A cleared suite is never chosen. A malformed entry is skipped.
+- `createScannerSet(scanners)` and `scanLog(set, announcements)`: recipient side. Each announcement is processed under the scanner for the `schemeId` it carries. There is no remove-on-retire: keep the scanner of every suite you ever registered, so late payments to a retired suite are still found. Matches carry `schemeId` and `metadata`, so the token metadata is available.
+
+`tests/retired-suite.test.ts` runs the whole flow against an in-memory ERC-6538 model built from real calldata, and `tests/vectors/retired-suite.json` pins a deterministic late schemeId 3 payment.
+
 ## Benchmark
 
 `npm run bench` (or `node bench/run.ts [runs] [out.json]`) compares schemeId 1 and schemeId 3 on sizes, sender time and scan time for 10k announcements. See [`bench/README.md`](bench/README.md).
