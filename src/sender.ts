@@ -2,18 +2,17 @@ import { secp256k1 } from '@noble/curves/secp256k1.js';
 
 import { assertLength, concatBytes, type Hex } from './bytes.ts';
 import { hybridCombine } from './combiner.ts';
-import { SHARED_SECRET_LENGTH } from './constants.ts';
 import { assertScalar, ecdhX, publicKeyOf } from './curve.ts';
 import { StealthError } from './errors.ts';
-import { kemEncapsulate } from './kem.ts';
-import { decodeMetaAddress } from './meta.ts';
+import { decodeMetaAddress, type MetaAddress } from './meta.ts';
 import { viewTag } from './offset.ts';
 import { deriveStealthAddress } from './stealth.ts';
+import { SCHEME_3, type HybridSuite } from './suite.ts';
 
 export type GeneratedStealthAddress = {
   /** `address(stealth_pk)`, EIP-55 checksummed. Pass it to `announce` and pay it. */
   stealthAddress: Hex;
-  /** `epk || ct`, 1121 bytes. */
+  /** `epk || ct`, 1121 bytes under schemeId 3. */
   ephemeralPubKey: Uint8Array;
   /** `view_tag(ss)`, 0 to 255. Goes first in `metadata`. */
   viewTag: number;
@@ -30,12 +29,13 @@ export type TestRandomness = {
 const MAX_DRAWS = 8;
 
 function announceOnce(
-  meta: ReturnType<typeof decodeMetaAddress>,
+  meta: MetaAddress,
   esk: Uint8Array,
   m: Uint8Array | undefined,
+  suite: HybridSuite,
 ): GeneratedStealthAddress | null {
   const epk = publicKeyOf(esk);
-  const { ct, ssPq } = kemEncapsulate(meta.encapsulationKey, m);
+  const { ct, ss: ssPq } = suite.kem.encapsulate(meta.encapsulationKey, m);
   const ss = hybridCombine({
     ssEc: ecdhX(esk, meta.viewingPublicKey),
     ssPq,
@@ -43,7 +43,7 @@ function announceOnce(
     ct,
     viewingPublicKey: meta.viewingPublicKey,
     encapsulationKey: meta.encapsulationKey,
-  });
+  }, suite);
   const stealthAddress = deriveStealthAddress(meta.spendingPublicKey, ss);
 
   if (stealthAddress === null) {
@@ -58,14 +58,18 @@ function announceOnce(
  * `esk` and fresh encapsulation randomness come from the platform CSPRNG for every call. If
  * `H(ss)` fails its range check (probability below 2^-127) both are drawn again.
  */
-export function generateStealthAddress(metaAddress: Uint8Array, testing?: TestRandomness): GeneratedStealthAddress {
-  const meta = decodeMetaAddress(metaAddress);
+export function generateStealthAddress(
+  metaAddress: Uint8Array,
+  testing?: TestRandomness,
+  suite: HybridSuite = SCHEME_3,
+): GeneratedStealthAddress {
+  const meta = decodeMetaAddress(metaAddress, suite);
 
   if (testing !== undefined) {
     assertScalar(testing.ephemeralSecretKey, 'ephemeral secret key');
-    assertLength(testing.encapsulationRandomness, SHARED_SECRET_LENGTH, 'encapsulation randomness');
+    assertLength(testing.encapsulationRandomness, suite.kem.encapsulationRandomnessLength, 'encapsulation randomness');
 
-    const fixed = announceOnce(meta, testing.ephemeralSecretKey, testing.encapsulationRandomness);
+    const fixed = announceOnce(meta, testing.ephemeralSecretKey, testing.encapsulationRandomness, suite);
 
     if (fixed === null) {
       throw new StealthError('no-valid-offset', 'H(ss) failed its range check for the supplied randomness');
@@ -75,7 +79,7 @@ export function generateStealthAddress(metaAddress: Uint8Array, testing?: TestRa
   }
 
   for (let draw = 0; draw < MAX_DRAWS; draw++) {
-    const generated = announceOnce(meta, secp256k1.utils.randomSecretKey(), undefined);
+    const generated = announceOnce(meta, secp256k1.utils.randomSecretKey(), undefined, suite);
 
     if (generated !== null) {
       return generated;

@@ -5,7 +5,10 @@ export { StealthError } from './errors.ts';
 export type { StealthErrorCode } from './errors.ts';
 export { generateKeys, generateRandomKeys } from './keys.ts';
 export type { KeyGenOutput } from './keys.ts';
-export { isValidEncapsulationKey } from './kem.ts';
+export { isValidEncapsulationKey, ML_KEM_1024, ML_KEM_768 } from './kem.ts';
+export type { Kem } from './kem.ts';
+export { defineSuite, registeredSuites, registerSuite, SCHEME_3, suiteFor } from './suite.ts';
+export type { HybridSuite, SuiteDefinition } from './suite.ts';
 export { decodeMetaAddress, encodeMetaAddress, metaAddressToUri, parseMetaAddressUri } from './meta.ts';
 export type { MetaAddress } from './meta.ts';
 export { offsetFromBase, offsetFromSecret, viewTag } from './offset.ts';
@@ -15,6 +18,8 @@ export { deriveStealthAddress, deriveStealthKey } from './stealth.ts';
 export { checkStealthAddress, computeStealthKey, spendKey, stealthKeyFor } from './methods.ts';
 export { bindScanner, createScanner, scanAnnouncement, scanAnnouncements } from './scanner.ts';
 export type { AnnouncementFields, Match, Scanner } from './scanner.ts';
+export { createScannerSet, scanLog, selectSuite } from './selection.ts';
+export type { LogMatch, RegistryEntries, ScannerSet, SuiteChoice } from './selection.ts';
 export {
   ANNOUNCEMENT_TOPIC,
   decodeAnnouncementLog,

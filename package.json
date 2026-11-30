@@ -33,6 +33,7 @@
   },
   "scripts": {
     "test": "vitest run",
+    "bench": "node bench/run.ts 7 bench/results.json",
     "build": "tsc",
     "typecheck": "tsc --noEmit --pretty false",
     "lint": "eslint .",

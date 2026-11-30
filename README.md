@@ -92,6 +92,61 @@ No network and no secrets. What the tests run:
 
 A coverage test fails if any official vector row is not exercised by name.
 
+## KEM agility (branch `kem-agility`)
+
+The KEM sits behind a small interface, so ML-KEM-768 is one backend, not a hard-coded primitive.
+
+```ts
+interface Kem {
+  name: string;                 // 'ML-KEM-768', informational
+  hpkeKemId: number;            // IANA HPKE KEM id, 0x0041 for ML-KEM-768, informational
+  seedLength: number;           // 64, held in the tracking key
+  encapsulationKeyLength: number;
+  decapsulationKeyLength: number;
+  ciphertextLength: number;
+  sharedSecretLength: number;   // must be 32 for the combiner
+  encapsulationRandomnessLength: number;
+  isValidEncapsulationKey(ek): boolean;
+  keygen(seed): { ek, dk };
+  encapsulate(ek, randomness?): { ct, ss };
+  decapsulate(ct, dk): ss;      // implicit rejection, never throws on a well-formed ct
+}
+```
+
+A `HybridSuite` binds one backend to one ERC-5564 `schemeId`, a keygen name and a combiner domain separator, and derives every wire length from the backend. `SCHEME_3` is ERC-8441 as written (ML-KEM-768, `pq-stealth/hybrid-payment/v1`, 1250-byte meta-address, 1121-byte `ephemeralPubKey`) and is the default everywhere, so the existing API and all official vectors are unchanged.
+
+The `schemeId` is the KEM identifier on the wire. It is already in every `Announcement` log and keys every ERC-6538 entry, so a swap needs no in-band KEM byte and no contract change: a new KEM is a new `schemeId`, a new domain separator and new vectors. `registerSuite` refuses to replace a registered `schemeId` or reuse a domain separator, so old announcements keep their derivation rules.
+
+```ts
+import { defineSuite, registerSuite, ML_KEM_1024, deriveKeys, generateStealthAddress, bindScanner, decodeMetaAddress } from 'erc8441-ts';
+
+const suite = registerSuite(defineSuite({
+  schemeId: 0xfff1,             // test-only id, not registered in ERC-5564
+  name: 'experimental (direct KEM, hybrid, ML-KEM-1024)',
+  kem: ML_KEM_1024,
+  combinerDomain: 'pq-stealth/hybrid-payment/v1/ML-KEM-1024',
+}));
+
+const me = deriveKeys(master, 0, suite);                         // 1634-byte meta-address
+const pay = generateStealthAddress(me.metaAddress, undefined, suite); // 1601-byte ephemeralPubKey
+const scanner = bindScanner(me.trackingKey, decodeMetaAddress(me.metaAddress, suite), suite);
+```
+
+`ML_KEM_1024` ships only to prove the swap end to end in `tests/agility.test.ts`. It is not part of ERC-8441.
+
+## Retiring a suite
+
+A recipient retires a suite by clearing its ERC-6538 entry (`encodeRegisterKeys(new Uint8Array(0), schemeId)`). That stops senders who read the registry, not wallets that cached the old meta-address, so a payment can still arrive under the retired suite.
+
+- `selectSuite(entries, preference)`: sender side. Takes a fresh registry read and the sender's preference order, and returns the first suite with a non-empty, valid entry. A cleared suite is never chosen. A malformed entry is skipped.
+- `createScannerSet(scanners)` and `scanLog(set, announcements)`: recipient side. Each announcement is processed under the scanner for the `schemeId` it carries. There is no remove-on-retire: keep the scanner of every suite you ever registered, so late payments to a retired suite are still found. Matches carry `schemeId` and `metadata`, so the token metadata is available.
+
+`tests/retired-suite.test.ts` runs the whole flow against an in-memory ERC-6538 model built from real calldata, and `tests/vectors/retired-suite.json` pins a deterministic late schemeId 3 payment.
+
+## Benchmark
+
+`npm run bench` (or `node bench/run.ts [runs] [out.json]`) compares schemeId 1 and schemeId 3 on sizes, sender time and scan time for 10k announcements. See [`bench/README.md`](bench/README.md).
+
 ## Interop report (26 November 2026)
 
 This report is for the standalone package in this repository. It is an independent scheme 3 implementation, not a port of the Rust sources.
@@ -103,7 +158,7 @@ This report is for the standalone package in this repository. It is an independe
 | Rust `kohaku-stealth` payment fixture (`tests/vectors/kohaku-rs-payment.json`) | meta-address, announcement scan, and spend key match, 0 mismatches |
 | Rust golden values for HKDF keygen seed derivation (from `namnc/pq-stealth-scheme3-public`) | match |
 | Vendored NIST ACVP ML-KEM-768 cases | all pass |
-| Full unit suite | 120 tests pass, 0 failures |
+| Full unit suite | 120 tests pass, 0 failures (133 on `kem-agility`, with the agility tests) |
 
 How to reproduce:
 

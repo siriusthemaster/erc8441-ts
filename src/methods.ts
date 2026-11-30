@@ -3,6 +3,7 @@ import { addressOfPoint, assertScalar, publicKeyOf, requireCompressedPoint } fro
 import { StealthError } from './errors.ts';
 import { addressBytes, createScanner, sharedSecretOf, type Match } from './scanner.ts';
 import { deriveStealthAddress, deriveStealthKey } from './stealth.ts';
+import { SCHEME_3, type HybridSuite } from './suite.ts';
 
 /**
  * ERC-5564 `checkStealthAddress` for schemeId 3. Derives the payment secret and compares the
@@ -15,8 +16,9 @@ export function checkStealthAddress(
   ephemeralPubKey: Uint8Array,
   viewingKey: Uint8Array,
   spendingPublicKey: Uint8Array,
+  suite: HybridSuite = SCHEME_3,
 ): boolean {
-  const scanner = createScanner(viewingKey, spendingPublicKey);
+  const scanner = createScanner(viewingKey, spendingPublicKey, suite);
   const announced = addressBytes(stealthAddress);
   const sharedSecret = sharedSecretOf(scanner, ephemeralPubKey);
 
@@ -65,10 +67,11 @@ export function computeStealthKey(
   ephemeralPubKey: Uint8Array,
   viewingKey: Uint8Array,
   spendingKey: Uint8Array,
+  suite: HybridSuite = SCHEME_3,
 ): Uint8Array {
   assertScalar(spendingKey, 'spending key');
 
-  const scanner = createScanner(viewingKey, publicKeyOf(spendingKey));
+  const scanner = createScanner(viewingKey, publicKeyOf(spendingKey), suite);
   const sharedSecret = sharedSecretOf(scanner, ephemeralPubKey);
 
   if (sharedSecret === null) {

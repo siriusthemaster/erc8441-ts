@@ -1,0 +1,139 @@
+{
+  "date": "2026-11-27T09:44:28.724Z",
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor",
+    "logicalCpus": 8,
+    "ramGiB": 15.6,
+    "os": "linux 6.12.113+ x64",
+    "node": "v24.22.1",
+    "threadsUsed": 1,
+    "loadavg1mStart": 1.11,
+    "loadavg1mEnd": 1.68
+  },
+  "libs": {
+    "@noble/curves": "2.4.0",
+    "@noble/post-quantum": "0.5.4",
+    "@noble/hashes": "2.4.0"
+  },
+  "params": {
+    "runs": 7,
+    "announcements": 10000,
+    "mine": 10,
+    "foreignRecipients": 50,
+    "senderOps": {
+      "classic": 1000,
+      "hybrid": 300
+    },
+    "microOps": 300
+  },
+  "sizes": {
+    "classic": {
+      "metaAddress": 66,
+      "ephemeralPubKey": 33,
+      "metadataViewTagOnly": 1,
+      "announcedBytes": 34,
+      "announceCalldata": 292,
+      "logData": 224,
+      "viewingKeyForScanner": 32
+    },
+    "hybrid": {
+      "metaAddress": 1250,
+      "ephemeralPubKey": 1121,
+      "metadataViewTagOnly": 1,
+      "announcedBytes": 1122,
+      "announceCalldata": 1380,
+      "logData": 1312,
+      "viewingKeyForScanner": 96
+    }
+  },
+  "sender_us_per_payment": {
+    "classic": {
+      "median": 2869.034305,
+      "min": 2841.804189,
+      "max": 2994.242721,
+      "runs": 7
+    },
+    "hybrid": {
+      "median": 3535.4361366666667,
+      "min": 3438.722906666667,
+      "max": 3678.0225666666665,
+      "runs": 7
+    }
+  },
+  "scan_10k_ms": {
+    "classic": {
+      "median": 20541.021254,
+      "min": 19475.320723,
+      "max": 29532.565905,
+      "runs": 7
+    },
+    "hybrid": {
+      "median": 28338.851374,
+      "min": 27286.026074,
+      "max": 33039.355382,
+      "runs": 7
+    },
+    "hybrid_ec_prefilter_NOT_SPEC": {
+      "median": 20212.803737,
+      "min": 19878.013806,
+      "max": 21787.20242,
+      "runs": 7
+    }
+  },
+  "scan_us_per_announcement": {
+    "classic": 2054.1021254,
+    "hybrid": 2833.8851374,
+    "hybrid_ec_prefilter_NOT_SPEC": 2021.2803737
+  },
+  "matches_found": {
+    "classic": 10,
+    "hybrid": 10,
+    "hybrid_ec_prefilter_NOT_SPEC": 10,
+    "expected": 10,
+    "ecPrefilterKemRuns": 43
+  },
+  "micro_us": {
+    "ecdh_us": {
+      "median": 1956.6022033333336,
+      "min": 1917.412,
+      "max": 2112.7617033333336,
+      "runs": 7
+    },
+    "mlkem768_decaps_us": {
+      "median": 579.5601766666667,
+      "min": 566.63309,
+      "max": 3744.7876333333334,
+      "runs": 7
+    },
+    "mlkem768_encaps_us": {
+      "median": 522.6490866666667,
+      "min": 504.11952,
+      "max": 1052.5323266666667,
+      "runs": 7
+    },
+    "combiner_sha3_2.4kB_us": {
+      "median": 62.18216333333333,
+      "min": 59.88032333333333,
+      "max": 70.68452333333333,
+      "runs": 7
+    },
+    "ek_check_us": {
+      "median": 0.6460566666666666,
+      "min": 0.6053733333333333,
+      "max": 0.7010133333333334,
+      "runs": 7
+    },
+    "scanner_setup_bindScanner_us": {
+      "median": 848.86533,
+      "min": 823.05,
+      "max": 1056.5789233333335,
+      "runs": 7
+    },
+    "pubkey_from_scalar_us": {
+      "median": 315.9988933333333,
+      "min": 302.41845666666666,
+      "max": 317.73173,
+      "runs": 7
+    }
+  }
+}

@@ -1,12 +1,12 @@
 import { assertLength, bytesEqual, fromHex, type Hex } from './bytes.ts';
 import { hybridCombine } from './combiner.ts';
-import { CT_LENGTH, EPHEMERAL_PUBKEY_LENGTH, POINT_LENGTH, SCALAR_LENGTH, TRACKING_KEY_LENGTH } from './constants.ts';
+import { POINT_LENGTH, SCALAR_LENGTH } from './constants.ts';
 import { assertScalar, ecdhX, parseCompressedPoint, publicKeyOf, requireCompressedPoint } from './curve.ts';
 import { StealthError } from './errors.ts';
-import { kemDecapsulate, kemKeygen } from './kem.ts';
 import type { MetaAddress } from './meta.ts';
 import { viewTag } from './offset.ts';
 import { deriveStealthAddress } from './stealth.ts';
+import { SCHEME_3, type HybridSuite } from './suite.ts';
 
 /** Keys a scanner recomputes once from the tracking key and then reuses (ERC-8441 section 2.8). */
 export type Scanner = {
@@ -15,13 +15,18 @@ export type Scanner = {
   viewingPublicKey: Uint8Array;
   spendingPublicKey: Uint8Array;
   encapsulationKey: Uint8Array;
-  /** `dk` expanded from `(d, z)`, 2400 bytes. */
+  /** `dk` expanded from `(d, z)`, 2400 bytes under schemeId 3. */
   decapsulationKey: Uint8Array;
+  /**
+   * The suite this scanner processes, schemeId 3 when absent (scanners built by hand before KEM
+   * agility keep working). Announcements under any other `schemeId` are skipped.
+   */
+  suite?: HybridSuite;
 };
 
 export type AnnouncementFields = {
-  /** Only checked when present: anything other than 3 is not processed under this scheme. */
-  schemeId?: number;
+  /** Only checked when present: anything other than the scanner's `schemeId` is skipped. */
+  schemeId?: number | bigint;
   stealthAddress: string | Uint8Array;
   /** `epk || ct`, 1121 bytes. */
   ephemeralPubKey: Uint8Array;
@@ -40,13 +45,13 @@ export type Match = {
  * a key of the wrong length, an invalid `viewing_ec`, or an invalid `spending_pk`, rather than
  * returning a scanner that silently finds nothing.
  */
-export function createScanner(trackingKey: Uint8Array, spendingPublicKey: Uint8Array): Scanner {
-  assertLength(trackingKey, TRACKING_KEY_LENGTH, 'viewing key');
+export function createScanner(trackingKey: Uint8Array, spendingPublicKey: Uint8Array, suite: HybridSuite = SCHEME_3): Scanner {
+  assertLength(trackingKey, suite.trackingKeyLength, 'viewing key');
   assertScalar(trackingKey.slice(0, SCALAR_LENGTH), 'viewing_ec');
   requireCompressedPoint(spendingPublicKey, 'spending public key');
 
   const viewingKey = trackingKey.slice(0, SCALAR_LENGTH);
-  const { ek, dk } = kemKeygen(trackingKey.slice(SCALAR_LENGTH));
+  const { ek, dk } = suite.kem.keygen(trackingKey.slice(SCALAR_LENGTH));
 
   return {
     viewingKey,
@@ -54,6 +59,7 @@ export function createScanner(trackingKey: Uint8Array, spendingPublicKey: Uint8A
     spendingPublicKey: spendingPublicKey.slice(),
     encapsulationKey: ek,
     decapsulationKey: dk,
+    suite,
   };
 }
 
@@ -61,8 +67,8 @@ export function createScanner(trackingKey: Uint8Array, spendingPublicKey: Uint8A
  * As {@link createScanner}, and also compares the keys recomputed from the tracking key with the
  * registered meta-address (section 2.5). A corrupted tracking key fails here, not silently later.
  */
-export function bindScanner(trackingKey: Uint8Array, metaAddress: MetaAddress): Scanner {
-  const scanner = createScanner(trackingKey, metaAddress.spendingPublicKey);
+export function bindScanner(trackingKey: Uint8Array, metaAddress: MetaAddress, suite: HybridSuite = SCHEME_3): Scanner {
+  const scanner = createScanner(trackingKey, metaAddress.spendingPublicKey, suite);
 
   if (
     !bytesEqual(scanner.viewingPublicKey, metaAddress.viewingPublicKey) ||
@@ -86,12 +92,14 @@ export function addressBytes(address: string | Uint8Array): Uint8Array | null {
 
 /** Steps 1 to 3 of section 2.5. `null` for any announcement that must be skipped. */
 export function sharedSecretOf(scanner: Scanner, ephemeralPubKey: Uint8Array): Uint8Array | null {
-  if (ephemeralPubKey.length !== EPHEMERAL_PUBKEY_LENGTH) {
+  const suite = scanner.suite ?? SCHEME_3;
+
+  if (ephemeralPubKey.length !== suite.ephemeralPubKeyLength) {
     return null;
   }
 
   const epk = ephemeralPubKey.slice(0, POINT_LENGTH);
-  const ct = ephemeralPubKey.slice(POINT_LENGTH, POINT_LENGTH + CT_LENGTH);
+  const ct = ephemeralPubKey.slice(POINT_LENGTH);
 
   if (parseCompressedPoint(epk) === null) {
     return null;
@@ -99,12 +107,12 @@ export function sharedSecretOf(scanner: Scanner, ephemeralPubKey: Uint8Array): U
 
   return hybridCombine({
     ssEc: ecdhX(scanner.viewingKey, epk),
-    ssPq: kemDecapsulate(ct, scanner.decapsulationKey),
+    ssPq: suite.kem.decapsulate(ct, scanner.decapsulationKey),
     epk,
     ct,
     viewingPublicKey: scanner.viewingPublicKey,
     encapsulationKey: scanner.encapsulationKey,
-  });
+  }, suite);
 }
 
 /**
@@ -116,7 +124,9 @@ export function sharedSecretOf(scanner: Scanner, ephemeralPubKey: Uint8Array): U
 export function scanAnnouncement(scanner: Scanner, announcement: AnnouncementFields): Match | null {
   const announced = addressBytes(announcement.stealthAddress);
 
-  if ((announcement.schemeId !== undefined && announcement.schemeId !== 3) || announced === null) {
+  const { schemeId } = announcement;
+
+  if ((schemeId !== undefined && BigInt(schemeId) !== BigInt((scanner.suite ?? SCHEME_3).schemeId)) || announced === null) {
     return null;
   }
 
