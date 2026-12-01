@@ -143,6 +143,41 @@ A recipient retires a suite by clearing its ERC-6538 entry (`encodeRegisterKeys(
 
 `tests/retired-suite.test.ts` runs the whole flow against an in-memory ERC-6538 model built from real calldata, and `tests/vectors/retired-suite.json` pins a deterministic late schemeId 3 payment.
 
+Content-addressed key pointer and Classic McEliece (experimental)
+------------------------------------------------------------------
+
+Draft specification: [`docs/erc-6538-key-pointer.md`](docs/erc-6538-key-pointer.md).
+
+A large KEM key goes off chain as one raw IPFS block. The ERC-6538 entry is 98 bytes,
+`spending_pk(33) || viewing_pk_ec(33) || SHA-256(kem_pk)(32)`, and the digest is also the multihash of the
+block's CIDv1 (`0x01551220 || digest`, text `bafkrei...`). Senders fetch the block from any untrusted source and
+verify it locally before paying.
+
+```ts
+import { defineMcElieceSuite, deriveKeys, pointerFromMetaAddress, encodeRegisterKeyPointer, resolvePointerMetaAddress, generateStealthAddress } from 'erc8441-ts';
+
+const suite = defineMcElieceSuite(0xfa, 'mceliece8192128', backend); // 0xfa: unassigned placeholder
+const me = deriveKeys(master, 0, suite);                    // 1,357,890-byte meta-address, 64-byte tracking key
+const { pointer, cid, key } = pointerFromMetaAddress(me.metaAddress, suite); // pin `key` under `cid`
+const calldata = encodeRegisterKeyPointer(pointer, 0xfa);  // 228 bytes, 138,269 gas measured
+
+const { metaAddress } = await resolvePointerMetaAddress(pointer, fetchRawBlock, suite); // checks length, SHA-256, encoding
+const pay = generateStealthAddress(metaAddress, undefined, suite); // epk(33) || ct(208)
+```
+
+`backend` is any Classic McEliece Round 4 implementation (`McElieceBackend`: seeded keypair, encapsulate,
+decapsulate). The package ships none. `tools/mceliece-shim` builds a test-only native backend over PQClean into
+`tools/mceliece-shim/bin` (git ignored); the native tests run when those binaries exist:
+
+```shell
+PQCLEAN=/path/to/PQClean sh tools/mceliece-shim/build.sh
+npm test
+```
+
+Without the binaries the native tests are skipped and the rest (CID known answers, pointer encoding, resolution
+against an in-memory block store, parameter sets, key checks, the 25 real benchmark ciphertexts per set) still run.
+Classic McEliece ciphertext anonymity is only proven under an extra assumption; see the draft before using it.
+
 ## Benchmark
 
 `npm run bench` (or `node bench/run.ts [runs] [out.json]`) compares schemeId 1 and schemeId 3 on sizes, sender time and scan time for 10k announcements. See [`bench/README.md`](bench/README.md).

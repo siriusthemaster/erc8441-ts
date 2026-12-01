@@ -1,0 +1,137 @@
+{
+  "description": "Classic McEliece suite and ERC-6538 content-addressed key pointer vectors. KEM rows: PQClean clean (Round 4) through tools/mceliece-shim with keypair randombytes = delta (SeededKeyGen) and encapsulation randombytes = SHAKE256(enc_randomness). Payment row: secp256k1 + mceliece8192128 hybrid under the unassigned experimental schemeId 0xfa, derived with deriveKeys (same HKDF as schemeId 3).",
+  "cid_known_answers": [
+    {
+      "input_utf8": "",
+      "sha256": "0xe3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "cid": "bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku",
+      "cid_bytes": "0x01551220e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "input_utf8": "hello world",
+      "sha256": "0xb94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
+      "cid": "bafkreifzjut3te2nhyekklss27nh3k72ysco7y32koao5eei66wof36n5e",
+      "cid_bytes": "0x01551220b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9"
+    }
+  ],
+  "cid_known_answers_source": "multiformats 13 (CID.create(1, raw.code, await sha256.digest(bytes)))",
+  "kem": {
+    "mceliece348864": {
+      "delta": "0x4242424242424242424242424242424242424242424242424242424242424242",
+      "pk_length": 261120,
+      "pk_sha256": "0xd4942cb136a284440fee06eee8e5e9b43538ce467dcc3f099c87daf440244eb4",
+      "pk_cid": "bafkreigusqwlcnvcqrca73qg53uol2nugu4m4rt5zq7qtheh3l2eajcowq",
+      "sk_length": 6492,
+      "sk_sha256": "0xc6427cae4fefacad5492e51043770a3113e1510345f9a8448a9bdeade8d41fcc",
+      "sk_delta": "0x067d16503ec202bd368aa220613a3e30959f23b59b6d3aee838a43f0865a6150",
+      "enc_randomness": "0x2222222222222222222222222222222222222222222222222222222222222222",
+      "ct": "0xdc5f3c66feab5439fd8bfa03074cc7c835be7c99bfd3d57f7528d27d410d16ed0a8d9612a50293c07f4012a011f8d44ba3551271ed9276d4c950db58b1694d6ad39d679252d183e577e7a85c759d0dc1ca8e1602807eb81e6d911f97dff741c1",
+      "ss": "0xe08ea261b9d14a83de305be0cf3a4517e48c1654d69f0f0ba563415f5b9a5593"
+    },
+    "mceliece460896": {
+      "delta": "0x4242424242424242424242424242424242424242424242424242424242424242",
+      "pk_length": 524160,
+      "pk_sha256": "0x0d2fb1ae4e04aa5c326e50092bb843933183aaa64100400a7ca3d6f7493a14fc",
+      "pk_cid": "bafkreianf6y24tqevjode3sqbev3qq4tggb2vjsbabaau7fd233usoqu7q",
+      "sk_length": 13608,
+      "sk_sha256": "0xb1af8dc87e33e992cb3458f04825db3ab95844b8d129a2c17543b3584aab6f26",
+      "sk_delta": "0x2738ca1c8808cad552f582637728d2fbf7f842497053a345368b19e34546dbfc",
+      "enc_randomness": "0x2222222222222222222222222222222222222222222222222222222222222222",
+      "ct": "0x15ea5bab345e2e1ac57c7990cb731aa26da0c962a6b2cb920b2ff8e9c80ef5aa522260a97d2f713ee3baef5fda266a451cd5bb5ce551a190cd77db11f4e041d84e1079ef848b277de11dc757ab237ebeb9f201cb80895a7bf6c960a7e3fa870af21bd5774499cc89db288934170f14605a970fcc03b673022c648076d22bd11bff05ac3b37c0c23f1de4cad574a8c429b7c5e668c703ee59073edb38",
+      "ss": "0xd0f850a5af4ce52707dcb3c7bc721feaf05c8aaeb3d2a61059ad90d2249baa8a"
+    },
+    "mceliece6688128": {
+      "delta": "0x4242424242424242424242424242424242424242424242424242424242424242",
+      "pk_length": 1044992,
+      "pk_sha256": "0x7db603dd67a155c39196aff9266e807cda75275d51b164d91444787654725acd",
+      "pk_cid": "bafkreid5wyb52z5bkxbzdfvp7etg5ad43j2soxkrwfsnsfcepb3fi4s2zu",
+      "sk_length": 13932,
+      "sk_sha256": "0xda7dd7175b1fd0c902d78cdd7d10c335e9a900d4825988e622029297c0de1c42",
+      "sk_delta": "0x31282a981b84d68ef4eeaea397f6dd7574583103eaf49df22cdee7024ac9c15e",
+      "enc_randomness": "0x2222222222222222222222222222222222222222222222222222222222222222",
+      "ct": "0x7d23f5da3a4911c0c141a52c19a30f113fd8a73f571912c51b591410603d3bf0bc48ba274f17bee359f613d8bb9f20d8d7bed786aab32836c9816d6fcddc32da261081ebcd782af585f019f6b3007335ea2f71de42c15c57000488fb20bc60a450151393e59c56014ca58906078f815da58fc2fab8c0aba3d1666025f871c194c93d4e280a8028c09f12db96c86ce6082f0fefcfeef052ff8db67175139224ab1dbca8ba00faa3ae49905a5b84fbd77061cf308da03c7c69a52a9707b2d8488f8e1ca1073b208d405a4982ac38bf5ce5",
+      "ss": "0xf526c1b3e134925e69288dedc7563a9d42f8c08292425f9d45c41d0cbc304a48"
+    },
+    "mceliece6960119": {
+      "delta": "0x4242424242424242424242424242424242424242424242424242424242424242",
+      "pk_length": 1047319,
+      "pk_sha256": "0x258f0d902c84607c6ba61eda4f7a126f2d17b73adaea7d7eda719d76bfb0704e",
+      "pk_cid": "bafkreibfr4gzaleemb6gxjq63jhxuetpful3oow25j6x5wtrtv3l7mdqjy",
+      "sk_length": 13948,
+      "sk_sha256": "0xbc0d14c8ff71cbe1ced59590334bdd31a0adec6dee145b0b3d64665f5a106097",
+      "sk_delta": "0xecd1945fb4bdb9a68e222b4c09c685a633b8e0117b53d24f7b488d99536086ae",
+      "enc_randomness": "0x2222222222222222222222222222222222222222222222222222222222222222",
+      "ct": "0x150182bb3fc75c07bad569d4e782bb6d8db947e87efb27c0865f92670c7c247bb0ea79c8d1a29756ab813bc2ff61cf8a8d3952acd4519ebce62aa81c2437b2387fe208e9de7327d6ef25c0eedb3fc685df9f887fd9a6f35021808bc62d68b975b0e6a56769522b8a6695d0ec0034a17416d0e2dc135b90270ee3929362d303844f207169b53981b8bdb400fed53c0b922a18a64db61d6de7b78825ff767de1a9f2cd3b056937a16fb3e13a3fdabcea4b22bfb8f7b0ace787de8c0c691a949216fa05",
+      "ss": "0x3ed8392ade2e7760ca1e710614b74620e03467dc8d9f35e46d06486f87db3887"
+    },
+    "mceliece8192128": {
+      "delta": "0x4242424242424242424242424242424242424242424242424242424242424242",
+      "pk_length": 1357824,
+      "pk_sha256": "0x01973b55091cd6acc0309a2f0da0271e6bd8bdc328b2844f8b8f40dd640be740",
+      "pk_cid": "bafkreiabs45vkci422wmame2f4g2ajy6npml3qziwkce7c4pidowic7hia",
+      "sk_length": 14120,
+      "sk_sha256": "0x8812fc0a9ed9a03b7dcef836d6185d10b37bfc40a70e0816a081a22cfe8a2393",
+      "sk_delta": "0x35d2237723f66ed7e3f12d3b1b58731943ae7f15888a849cf7aed56f4de3ed51",
+      "enc_randomness": "0x2222222222222222222222222222222222222222222222222222222222222222",
+      "ct": "0xe609c581a912d0bea2221f482252400366b8fdce1b0a82eb4e9bc2eef0c842e46d713e9a27141c78bcb663195931e38f2aff2ebecd3572f52b839cb72c5f0f809f9ffc760763f07a443e31553620eb919449110e61f89cca0468301a196a2a2c4dd76b9fad66d1bc8573ba7a1e880cad7879cdcbf81cbd924707da641648dcc6afcbde95c7402948a5a5f4d6335894cb09766a3fffad3dff1d6071c5f1e2a4ffbbc9028746ed46a80991ee22aff0a96df9e66dd35940ef36c716ea27e6fe0230ccdcbe9475a21903c37336ca545aa0d8",
+      "ss": "0xc78e732bf52827b9c1b0aa02f8111d2e2ce21c85d6430508ac61898587ebd3a3"
+    }
+  },
+  "payment": {
+    "scheme_id": 250,
+    "parameter_set": "mceliece8192128",
+    "master": "0x4242424242424242424242424242424242424242424242424242424242424242",
+    "keygen_index": 0,
+    "tracking_key": "0x98f1b16ff5943a8bf3477e3782e32f3ba31f0c7b4fcb0660bfb4d5226a72860057733ef5f69c5a40c9b40ebcec59effc20e3b36e58e2016aa9ae0d3cf9c282b4",
+    "meta_address_length": 1357890,
+    "meta_address_sha256": "0xee70436cf683469e7388196af878ab01a436df0e31683f37df224c6c658c6543",
+    "pointer_meta_address": "0x037aefb0dbbc69f17a10743c29fd60ebe2a311add4b67e767caab76521006de31102f6eb68d8ed6d44ccc4b6b7be995c71e3c9cf46058e3f35c450f9ef00bfa13d7e688697e49811ea19f62d25d76b56e8adbb9ac603439081714d6410020cac8e9e",
+    "key_cid": "bafkreidiq2l6jgar5im7mljf25vvn2fnxonmma2dscaxctlecabazleoty",
+    "register_calldata": "0x042c7aa300000000000000000000000000000000000000000000000000000000000000fa00000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000062037aefb0dbbc69f17a10743c29fd60ebe2a311add4b67e767caab76521006de31102f6eb68d8ed6d44ccc4b6b7be995c71e3c9cf46058e3f35c450f9ef00bfa13d7e688697e49811ea19f62d25d76b56e8adbb9ac603439081714d6410020cac8e9e000000000000000000000000000000000000000000000000000000000000",
+    "esk": "0x1111111111111111111111111111111111111111111111111111111111111111",
+    "enc_randomness": "0x2222222222222222222222222222222222222222222222222222222222222222",
+    "epk_ct": "0x034f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa83d00db2840a69d91d01648c4456ba4bc6327e4ce15d95898528b644c7514772ac6bb66baf3a074ab5c9d0148a8933cc8120881a99ffe61f33ec659eabaec1dc8079feb4bb966cb3dbd809ed84c46487ba2c6749df0a7aa3d97c00792eb6f1f49ac3d0f992b7f8b144c65179217e948adbc0df97a93b374fb6ba4784ee63c918372d638da124ff093f3a270dbdb3bec411919a9ba8c7d3fbd0b7a858f11803a4816e2603c54ce64fd622e2d68c86f3bf051e223356a98930a2297e50e42ef9fe9d2502d45a2c0f48618a7405977f5f91",
+    "stealth_address": "0xa53ed6365082ab63b56A20E77C0A2661Ec808314",
+    "view_tag": 222
+  },
+  "bench_fixtures": {
+    "description": "Real PQClean Round 4 encapsulations used by the gas benchmark (25 per set), copied unchanged from bench/fixtures of branch bench/pq-kem-gas. mceliece8192128_bench_pk is the public key saved by the same native bench run; the last 8192128 fixture ciphertext equals the ciphertext that run saved. The secret key was not kept, so these fixtures test parsing, lengths and implicit rejection only.",
+    "mceliece8192128_bench_pk": {
+      "bytes": 1357824,
+      "sha256": "0xbe5a68818adcd310b4a93f1f64171ca79934fa86db3635323e0e935fa4643622",
+      "cid": "bafkreif6ljuidcw42miljkj7d5sbohfhte2pvbw3gy2tepqosnp2izbwei"
+    },
+    "sets": {
+      "mceliece348864": {
+        "file": "mceliece-fixtures/mceliece348864.cts25.bin",
+        "bytes": 2400,
+        "count": 25,
+        "sha256": "0x3196765c1f669d397e50528543bbcee1fd72c9531a7b1e8a548cb8b89234363d"
+      },
+      "mceliece460896": {
+        "file": "mceliece-fixtures/mceliece460896.cts25.bin",
+        "bytes": 3900,
+        "count": 25,
+        "sha256": "0x0f0f88f21ba2da29eba5f0d02fe30e74d74497b4a958c57f32c00676443d9588"
+      },
+      "mceliece6688128": {
+        "file": "mceliece-fixtures/mceliece6688128.cts25.bin",
+        "bytes": 5200,
+        "count": 25,
+        "sha256": "0x0e25c2ccc5abd193779e07d2781540cf5a6cd70112607736449445505136c73d"
+      },
+      "mceliece6960119": {
+        "file": "mceliece-fixtures/mceliece6960119.cts25.bin",
+        "bytes": 4850,
+        "count": 25,
+        "sha256": "0xe096c095dd452b2cc550d4a0c2d82425517ce974c119fe6d1a4fdae7fcbdd997"
+      },
+      "mceliece8192128": {
+        "file": "mceliece-fixtures/mceliece8192128.cts25.bin",
+        "bytes": 5200,
+        "count": 25,
+        "sha256": "0x9ca7decf2b0528689e87a2e84b62285ce4b593fdb03b30ad5886afe0dbd27b67"
+      }
+    }
+  }
+}

@@ -9,7 +9,10 @@ export type StealthErrorCode =
   | 'no-valid-offset'
   | 'invalid-hex'
   | 'invalid-abi'
-  | 'invalid-suite';
+  | 'invalid-suite'
+  | 'invalid-cid'
+  | 'invalid-pointer'
+  | 'key-unavailable';
 
 /** Every failure this package throws on purpose. `code` is stable, `message` is for humans. */
 export class StealthError extends Error {

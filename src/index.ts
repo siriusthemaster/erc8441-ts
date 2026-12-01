@@ -33,3 +33,36 @@ export {
 export type { AnnouncementCall, AnnouncementLog } from './contracts.ts';
 export { ANNOUNCER, REGISTRY } from './constants.ts';
 export { deriveKeygenSeed, deriveKeys, SCHEME_NAME } from './derive.ts';
+export {
+  cidStringToDigest,
+  cidToDigest,
+  digestToCid,
+  digestToCidString,
+  KEY_DIGEST_LENGTH,
+  keyCid,
+  keyDigest,
+  MAX_SINGLE_BLOCK_BYTES,
+  RAW_SHA256_CID_LENGTH,
+  RAW_SHA256_CID_PREFIX,
+  verifyKeyBlock,
+} from './cid.ts';
+export {
+  assemblePointerMetaAddress,
+  decodePointerMetaAddress,
+  decodePointerResult,
+  encodePointerMetaAddress,
+  encodeRegisterKeyPointer,
+  POINTER_META_ADDRESS_LENGTH,
+  pointerCid,
+  pointerFromMetaAddress,
+  resolvePointerMetaAddress,
+} from './pointer.ts';
+export type { KeyBlockFetcher, PointerMetaAddress } from './pointer.ts';
+export {
+  classicMcEliece,
+  defineMcElieceSuite,
+  isValidMcEliecePublicKey,
+  MCELIECE_PARAMETERS,
+  MCELIECE_SEED_LENGTH,
+} from './mceliece.ts';
+export type { McElieceBackend, McElieceParameters, McElieceParameterSet } from './mceliece.ts';
