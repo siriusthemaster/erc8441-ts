@@ -1,0 +1,300 @@
+{
+ "rpc": "http://127.0.0.1:18545",
+ "client": "anvil/v1.9.0",
+ "txGasCap": 16777216,
+ "gethTxMaxSize": 131072,
+ "runsPerRow": 25,
+ "sizes": {
+  "ML-KEM-768": {
+   "pk": 1184,
+   "ct": 1088
+  },
+  "ML-KEM-1024": {
+   "pk": 1568,
+   "ct": 1568
+  },
+  "FrodoKEM-640": {
+   "pk": 9616,
+   "ct": 9752
+  },
+  "eFrodoKEM-640": {
+   "pk": 9616,
+   "ct": 9720
+  },
+  "FrodoKEM-1344": {
+   "pk": 21520,
+   "ct": 21696
+  },
+  "eFrodoKEM-1344": {
+   "pk": 21520,
+   "ct": 21632
+  },
+  "mceliece348864": {
+   "ct": 96,
+   "pk": 261120
+  },
+  "mceliece460896": {
+   "ct": 156,
+   "pk": 524160
+  },
+  "mceliece6688128": {
+   "ct": 208,
+   "pk": 1044992
+  },
+  "mceliece6960119": {
+   "ct": 194,
+   "pk": 1047319
+  },
+  "mceliece8192128": {
+   "ct": 208,
+   "pk": 1357824
+  }
+ },
+ "announce": [
+  {
+   "mode": "off-chain (payment only, no announce)",
+   "kemCt": 0,
+   "announced": 0,
+   "calldata": 0,
+   "gasMedian": 21000,
+   "gasMin": 21000,
+   "gasMax": 21000,
+   "pricing": "base",
+   "source": "value transfer to fresh EOA"
+  },
+  {
+   "mode": "ERC-8441 schemeId 3 reference vector (abi-oracle.json)",
+   "kemCt": 1088,
+   "announced": 1122,
+   "calldata": 1380,
+   "tokens": 4833,
+   "floor": 69330,
+   "gasMedian": 69330,
+   "pricing": "see floor",
+   "source": "tests/vectors/abi-oracle.json"
+  },
+  {
+   "mode": "ML-KEM-768 hybrid (ERC-8441 schemeId 3, generated)",
+   "kemCt": 1088,
+   "announced": 1122,
+   "calldata": 1380,
+   "floorMedian": 69210,
+   "gasMedian": 69210,
+   "gasMin": 69120,
+   "gasMax": 69390,
+   "pricing": "EIP-7623 floor",
+   "source": "erc8441-ts generateStealthAddress"
+  },
+  {
+   "mode": "ML-KEM-1024 hybrid",
+   "kemCt": 1568,
+   "announced": 1602,
+   "calldata": 1860,
+   "floorMedian": 88380,
+   "standardIntrinsicMedian": 47952,
+   "gasMedian": 88380,
+   "gasMin": 88260,
+   "gasMax": 88440,
+   "pricing": "EIP-7623 floor",
+   "source": "uniform random bytes of spec length"
+  },
+  {
+   "mode": "FrodoKEM-640 hybrid",
+   "kemCt": 9752,
+   "announced": 9786,
+   "calldata": 10020,
+   "floorMedian": 414630,
+   "standardIntrinsicMedian": 178452,
+   "gasMedian": 414630,
+   "gasMin": 414270,
+   "gasMax": 414870,
+   "pricing": "EIP-7623 floor",
+   "source": "uniform random bytes of spec length"
+  },
+  {
+   "mode": "eFrodoKEM-640 hybrid",
+   "kemCt": 9720,
+   "announced": 9754,
+   "calldata": 9988,
+   "floorMedian": 413320,
+   "standardIntrinsicMedian": 177928,
+   "gasMedian": 413320,
+   "gasMin": 412960,
+   "gasMax": 413710,
+   "pricing": "EIP-7623 floor",
+   "source": "uniform random bytes of spec length"
+  },
+  {
+   "mode": "FrodoKEM-1344 hybrid",
+   "kemCt": 21696,
+   "announced": 21730,
+   "calldata": 21988,
+   "floorMedian": 891130,
+   "standardIntrinsicMedian": 369052,
+   "gasMedian": 891130,
+   "gasMin": 890530,
+   "gasMax": 891640,
+   "pricing": "EIP-7623 floor",
+   "source": "uniform random bytes of spec length"
+  },
+  {
+   "mode": "eFrodoKEM-1344 hybrid",
+   "kemCt": 21632,
+   "announced": 21666,
+   "calldata": 21924,
+   "floorMedian": 888720,
+   "standardIntrinsicMedian": 368088,
+   "gasMedian": 888720,
+   "gasMin": 888180,
+   "gasMax": 889050,
+   "pricing": "EIP-7623 floor",
+   "source": "uniform random bytes of spec length"
+  },
+  {
+   "mode": "mceliece348864 hybrid",
+   "kemCt": 96,
+   "announced": 130,
+   "calldata": 388,
+   "floorMedian": 29680,
+   "standardIntrinsicMedian": 24472,
+   "gasMedian": 30894,
+   "gasMin": 30870,
+   "gasMax": 30894,
+   "pricing": "standard",
+   "source": "real PQClean Round 4 encapsulations (25 in fixture)"
+  },
+  {
+   "mode": "mceliece460896 hybrid",
+   "kemCt": 156,
+   "announced": 190,
+   "calldata": 420,
+   "floorMedian": 31770,
+   "standardIntrinsicMedian": 25308,
+   "gasMedian": 32074,
+   "gasMin": 32062,
+   "gasMax": 32086,
+   "pricing": "standard",
+   "source": "real PQClean Round 4 encapsulations (25 in fixture)"
+  },
+  {
+   "mode": "mceliece6688128 hybrid",
+   "kemCt": 208,
+   "announced": 242,
+   "calldata": 484,
+   "floorMedian": 34000,
+   "standardIntrinsicMedian": 26200,
+   "gasMedian": 34000,
+   "gasMin": 33940,
+   "gasMax": 34000,
+   "pricing": "EIP-7623 floor",
+   "source": "real PQClean Round 4 encapsulations (25 in fixture)"
+  },
+  {
+   "mode": "mceliece6960119 hybrid",
+   "kemCt": 194,
+   "announced": 228,
+   "calldata": 484,
+   "floorMedian": 33550,
+   "standardIntrinsicMedian": 26020,
+   "gasMedian": 33550,
+   "gasMin": 33460,
+   "gasMax": 33580,
+   "pricing": "EIP-7623 floor",
+   "source": "real PQClean Round 4 encapsulations (25 in fixture)"
+  },
+  {
+   "mode": "mceliece8192128 hybrid",
+   "kemCt": 208,
+   "announced": 242,
+   "calldata": 484,
+   "floorMedian": 33970,
+   "standardIntrinsicMedian": 26188,
+   "gasMedian": 33970,
+   "gasMin": 33910,
+   "gasMax": 34000,
+   "pricing": "EIP-7623 floor",
+   "source": "real PQClean Round 4 encapsulations (25 in fixture)"
+  }
+ ],
+ "register": [
+  {
+   "registration": "schemeId 1 (secp256k1, 66 B)",
+   "metaAddress": 66,
+   "calldata": 196,
+   "floor": 25150,
+   "fitsGethTxpool128KiB": true,
+   "gasUsed": 115310,
+   "note": ""
+  },
+  {
+   "registration": "ERC-8441 schemeId 3 reference vector (abi-oracle.json)",
+   "metaAddress": 1250,
+   "calldata": 1380,
+   "floor": 72360,
+   "fitsGethTxpool128KiB": true,
+   "gasUsed": 964737,
+   "note": "ERC-8441 Cost section says 964737"
+  },
+  {
+   "registration": "ML-KEM-768 schemeId 3 (1250 B, generated)",
+   "metaAddress": 1250,
+   "calldata": 1380,
+   "floor": 72420,
+   "fitsGethTxpool128KiB": true,
+   "gasUsed": 964761,
+   "note": ""
+  },
+  {
+   "registration": "ML-KEM-1024 direct (66 + 1568 B)",
+   "metaAddress": 1634,
+   "calldata": 1764,
+   "floor": 87750,
+   "fitsGethTxpool128KiB": true,
+   "gasUsed": 1240259,
+   "note": ""
+  },
+  {
+   "registration": "FrodoKEM-640 direct (66 + 9616 B)",
+   "metaAddress": 9682,
+   "calldata": 9796,
+   "floor": 408520,
+   "fitsGethTxpool128KiB": true,
+   "gasUsed": 7002945,
+   "note": ""
+  },
+  {
+   "registration": "FrodoKEM-1344 direct (66 + 21520 B)",
+   "metaAddress": 21586,
+   "calldata": 21700,
+   "floor": 883300,
+   "fitsGethTxpool128KiB": true,
+   "gasUsed": 15543862,
+   "note": ""
+  },
+  {
+   "registration": "mceliece8192128 hash pointer (66 + 32 B digest)",
+   "metaAddress": 98,
+   "calldata": 228,
+   "floor": 26430,
+   "fitsGethTxpool128KiB": true,
+   "gasUsed": 138269,
+   "note": ""
+  },
+  {
+   "registration": "mceliece8192128 direct (66 + 1,357,824 B)",
+   "metaAddress": 1357890,
+   "calldata": 1358020,
+   "floor": 54176860,
+   "fitsGethTxpool128KiB": false,
+   "gasUsed": "calldata floor 54176860 > EIP-7825 cap 16777216",
+   "note": "cannot be sent"
+  }
+ ],
+ "mcelieceIpfs": {
+  "pkBytes": 1357824,
+  "pkSource": "PQClean keypair",
+  "sha256": "0xbe5a68818adcd310b4a93f1f64171ca79934fa86db3635323e0e935fa4643622",
+  "cidV1Raw": "bafkreif6ljuidcw42miljkj7d5sbohfhte2pvbw3gy2tepqosnp2izbwei",
+  "fitsSingleBitswapBlock2MiB": true
+ }
+}
