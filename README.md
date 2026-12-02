@@ -78,21 +78,25 @@ npm test
 
 Also available: `npm run typecheck`, `npm run lint`, and `npm run build`.
 
-No network and no secrets. What the tests run:
+No network and no secrets. The suite is 140 tests across 11 files. Each file maps to the vectors it runs:
 
-| Source | Cases |
+| Test file | Vectors |
 | --- | --- |
-| ERC-8441 `section-1.json` and `section-2.json` | every row (29 of 29) |
-| NIST ACVP ML-KEM-768 (keyGen, encapsulation, decapsulation, encapsulationKeyCheck) | all vendored cases |
-| Payment emitted by the Rust `kohaku-stealth` fixture (`kohaku-rs`) | meta-address, scan, spend key |
-| Rust golden values for the keygen seed derivation | seed bytes |
-| An independent encoder (viem, one-off, `tests/vectors/abi-oracle.json`) | calldata and log encoding |
+| `tests/offset.test.ts` | `section-1.json`: all 6 official section 1 rows (V1-01, V1-02, V1-03, V1-04, V1-05, V1-07) |
+| `tests/keys.test.ts` | `section-2.json`: official keygen and meta-address rows (V3-01, V3-02, V3-02a, V3-03, V3-09, V3-10, V3-11, V3-12, V3-19) |
+| `tests/combiner.test.ts` | `section-2.json`: official combiner rows (V3-04, V3-05, V3-06, V3-06a, V3-06b, V3-07) |
+| `tests/sender.test.ts` | `section-2.json`: official stealth-address and sender rows (V3-08, V3-13, V3-16). `ml-kem-768-acvp.json`: encapsulation key and randomness for the sender path |
+| `tests/scanner.test.ts` | `section-2.json`: official scan and skip rows (V3-08a, V3-14, V3-15, V3-17, V3-18). `ml-kem-768-acvp.json`: decapsulation keys for those cases. `kohaku-rs-payment.json`: meta-address, scan, and spend key |
+| `tests/kem.test.ts` | `ml-kem-768-acvp.json`: all vendored NIST ACVP ML-KEM-768 cases (3 keyGen, 3 encapsulation, 10 decapsulation, 10 encapsulationKeyCheck) |
+| `tests/contracts.test.ts` | `abi-oracle.json`: calldata and log encoding against an independent viem encoder. `kohaku-rs-payment.json`: the announce, register, and log fixtures |
+| `tests/derive.test.ts` | none in `tests/vectors/`. Inline Rust golden values from `namnc/pq-stealth-scheme3-public` for the HKDF keygen seed |
+| `tests/retired-suite.test.ts` | `retired-suite.json`: a deterministic late schemeId 3 payment after the ERC-6538 entry is cleared, plus an in-memory registry flow |
+| `tests/agility.test.ts` | none in `tests/vectors/`. Live construction of the pluggable KEM interface, suite registration, and an end-to-end swap to ML-KEM-1024 (not part of ERC-8441) |
+| `tests/coverage.test.ts` | `section-1.json` and `section-2.json`: fails if any official vector row is not exercised by name (29 of 29) |
 
-`tests/vectors/` holds copies. `section-*.json` come from `ethereum/ERCs` `assets/erc-8441/vectors` (CC0). `ml-kem-768-acvp.json` is the subset of NIST ACVP-Server data vendored by the Rust reference's `vectors/tier1`.
+`tests/vectors/` holds copies. `section-*.json` come from `ethereum/ERCs` `assets/erc-8441/vectors` (CC0). `ml-kem-768-acvp.json` is the subset of NIST ACVP-Server data vendored by the Rust reference's `vectors/tier1`. `retired-suite.json` pins a deterministic late schemeId 3 payment.
 
-A coverage test fails if any official vector row is not exercised by name.
-
-## KEM agility (branch `kem-agility`)
+## KEM agility
 
 The KEM sits behind a small interface, so ML-KEM-768 is one backend, not a hard-coded primitive.
 
@@ -147,7 +151,7 @@ A recipient retires a suite by clearing its ERC-6538 entry (`encodeRegisterKeys(
 
 `npm run bench` (or `node bench/run.ts [runs] [out.json]`) compares schemeId 1 and schemeId 3 on sizes, sender time and scan time for 10k announcements. See [`bench/README.md`](bench/README.md).
 
-## Interop report (26 November 2026)
+## Interop report (2 December 2026)
 
 This report is for the standalone package in this repository. It is an independent scheme 3 implementation, not a port of the Rust sources.
 
@@ -157,8 +161,10 @@ This report is for the standalone package in this repository. It is an independe
 | Every official vector row is exercised by a test | 29 of 29 |
 | Rust `kohaku-stealth` payment fixture (`tests/vectors/kohaku-rs-payment.json`) | meta-address, announcement scan, and spend key match, 0 mismatches |
 | Rust golden values for HKDF keygen seed derivation (from `namnc/pq-stealth-scheme3-public`) | match |
-| Vendored NIST ACVP ML-KEM-768 cases | all pass |
-| Full unit suite | 120 tests pass, 0 failures (133 on `kem-agility`, with the agility tests) |
+| Vendored NIST ACVP ML-KEM-768 cases | all 26 pass (3 keyGen, 3 encapsulation, 10 decapsulation, 10 encapsulationKeyCheck) |
+| Retired-suite vector (`tests/vectors/retired-suite.json`) | late schemeId 3 payment after a cleared ERC-6538 entry matches, 0 mismatches |
+| KEM agility (`tests/agility.test.ts`) | 13 tests pass. The ML-KEM-1024 swap is test-only and is not part of ERC-8441 |
+| Full unit suite | 140 tests pass, 0 failures |
 
 How to reproduce:
 
