@@ -64,3 +64,5 @@ export {
   wordsToBackupSeed,
 } from './backup.ts';
 export type { Backup, BackupOptions, RecoveryKey, RegisterMessage } from './backup.ts';
+export { checkCachedMetaAddress, createKeyHistory, metaAddressHash, scanKeyHistory } from './rotation.ts';
+export type { CachedMetaAddressStatus, HistoryMatch, KeyGeneration, KeyHistory } from './rotation.ts';
