@@ -54,7 +54,8 @@
   "dependencies": {
     "@noble/curves": "^2.2.0",
     "@noble/hashes": "^2.2.0",
-    "@noble/post-quantum": "^0.5.4"
+    "@noble/post-quantum": "^0.5.4",
+    "@scure/bip39": "^2.4.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
