@@ -1,0 +1,11 @@
+{
+  "checks": 464,
+  "implementation": "namnc/pq-stealth-scheme3-public @9e053212d275b217c1a59b24ae7c21f05d7b39aa (crates/per-payment SchemeId3)",
+  "mismatches": [],
+  "notes": [
+    {
+      "id": "encaps-reject-ek-coefficient-above-q",
+      "stage": "error at encapsulation"
+    }
+  ]
+}

@@ -198,6 +198,10 @@ FUZZ_SEED=$RANDOM FUZZ_RUNS=5000 npx vitest run tests/differential.test.ts
 
 A mismatch prints the fast-check seed and path and a JSON vector to pin in `tests/vectors/`.
 
+## Shared vectors and cross-implementation diff
+
+`vectors/shared/erc8441-scheme3-shared-v1.json` (CC0): 64 payments, 68 scan cases, 6 keygen rejects, 5 meta-address rejects and 1 bad `ek`, all from published SHA-256 labels. The same file runs on erc8441-ts, the ERC author's Rust reference (`diff/rust-ref`, pinned commit) and Tacit's `stealth-pq.js` (`diff/tacit`, pinned commit). Results, including the one behavioural difference (where a bad `ek` is caught), are in [`diff/RESULTS.md`](diff/RESULTS.md).
+
 ## Benchmark
 
 `npm run bench` (or `node bench/run.ts [runs] [out.json]`) compares schemeId 1 and schemeId 3 on sizes, sender time and scan time for 10k announcements. See [`bench/README.md`](bench/README.md).

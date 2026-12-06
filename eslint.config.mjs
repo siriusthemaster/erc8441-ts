@@ -8,6 +8,8 @@ export default [
       '**/dist/**',
       '**/node_modules/**',
       'coverage/**',
+      'diff/tacit/work/**',
+      'diff/rust-ref/target/**',
       'eslint.config.mjs',
     ],
   },

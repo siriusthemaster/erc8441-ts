@@ -8,3 +8,5 @@ coverage/
 !.env.example
 .idea/
 .vscode/
+diff/rust-ref/target/
+diff/tacit/work/

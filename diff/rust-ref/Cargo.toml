@@ -1,0 +1,15 @@
+# Differential leg: the ERC author's Rust reference (namnc/pq-stealth-scheme3-public), pinned by commit,
+# run over vectors/shared/erc8441-scheme3-shared-v1.json. Not part of the npm package.
+[package]
+name = "erc8441-shared-vectors-rust-ref"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+pqsa-core = { git = "https://github.com/namnc/pq-stealth-scheme3-public", rev = "9e053212d275b217c1a59b24ae7c21f05d7b39aa" }
+pqsa-per-payment = { git = "https://github.com/namnc/pq-stealth-scheme3-public", rev = "9e053212d275b217c1a59b24ae7c21f05d7b39aa" }
+serde_json = "1"
+hex = "0.4"
+
+[workspace]

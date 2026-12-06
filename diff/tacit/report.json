@@ -1,0 +1,21 @@
+{
+  "implementation": "z0r0z/tacit @eae4dbe08db94759bccefc5b0392cec91d7ce76e dapp/stealth-pq.js (PR 235)",
+  "files": {
+    "dapp/stealth-pq.js": "b2a30bc751a84e0f14e3ac51b75fbd679545b4b5f52055685ae8b09167ad6e46",
+    "dapp/stealth-withdraw.js": "dca510f6338dd6df684f2a601e8e9c39a157c334f73aeee5532121e900110e30",
+    "dapp/sha3.js": "29c06f761e1ebc009946130e51b81e8740bb0af3807bea9addd6c2d909197d35",
+    "dapp/vendor/tacit-deps.min.js": "97254d69fbde8ef54c107f9e1326ac3ab296d14cf4912c5ff0aa438f6a6e81fe",
+    "dapp/vendor/tacit-pq.min.js": "feb038a52d2961de84794c1637bc0d4ad600b65167b555f6fb9ee4fed91708aa"
+  },
+  "checks": 394,
+  "skipped": [
+    "keygenReject (no seed keygen in Tacit)"
+  ],
+  "mismatches": [],
+  "notes": [
+    {
+      "id": "encaps-reject-ek-coefficient-above-q",
+      "stage": "error at encapsulation"
+    }
+  ]
+}
