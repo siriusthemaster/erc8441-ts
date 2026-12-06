@@ -4,9 +4,11 @@ Independent TypeScript implementation of [ERC-8441](https://eips.ethereum.org/EI
 
 This is a standalone package. It shares no code with the Rust reference ([pq-stealth-scheme3-public](https://github.com/namnc/pq-stealth-scheme3-public)) or `kohaku-stealth` in [kohaku-rs](https://github.com/ethereum/kohaku-rs). The tests check that this implementation and those fixtures agree.
 
-Not audited. Spending stays on secp256k1, so a quantum attacker can still spend from a stealth address. The scheme protects the announcement layer only (see the ERC).
+No independent security review yet. Spending stays on secp256k1, so a quantum attacker can still spend from a stealth address. The scheme protects the announcement layer only (see the ERC).
 
-Dependencies: `@noble/curves`, `@noble/hashes`, `@noble/post-quantum`. No network calls and no key storage: the host wallet supplies keys and logs.
+Maintained by Sirius, an independent ERC-8441 implementer (not an author of the ERC).
+
+Dependencies: `@noble/curves`, `@noble/hashes`, `@noble/post-quantum`, and `@scure/bip39` for the 24-word backup. No network calls and no key storage: the host wallet supplies keys and logs.
 
 ## Quick start
 
@@ -65,6 +67,11 @@ for (const log of logs) {
 | `encodeAnnounce`, `encodeRegisterKeys`, `encodeStealthMetaAddressOf`, `decodeStealthMetaAddressResult` | both | calldata for the canonical Announcer `0x55649E01B5Df198D18D95b5cc5051630cfD45564` and registry `0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538` |
 | `decodeAnnouncementLog` | recipient | `Announcement` log to fields. `null` for anything malformed |
 | `nativeTransferMetadata`, `erc20TransferMetadata` | sender | ERC-5564 token metadata after the view tag |
+| `checkCachedMetaAddress(cached, fresh)` | sender | compare a cached meta-address with a fresh ERC-6538 read: `current`, `stale` (with the fresh one), `cleared` or `invalid` |
+| `createKeyHistory`, `scanKeyHistory` | recipient | scan every key generation ever registered under one `schemeId`, and flag a payment to an old one as `stale` |
+| `backupSeedToWords`, `wordsToBackupSeed`, `generateBackupSeed` | recipient | the 32-byte backup seed `E` as 24 BIP-39 words |
+| `deriveBackup(E, account)` | recipient | one backup for two things: the ERC-8810 recovery entry and the scheme 3 keys |
+| `deriveRecoveryKey`, `deriveRotationSecret`, `recoveryCommitment`, `rotationHash`, `sealHash`, `registerDigest`, `encodeRecoveryRegister` | recipient | ERC-8810 values and calldata (built only, nothing is sent) |
 
 Errors are `StealthError` with a stable `code`. Malformed announcements are never errors: they are skips. Malformed caller keys always are.
 
@@ -78,7 +85,7 @@ npm test
 
 Also available: `npm run typecheck`, `npm run lint`, and `npm run build`.
 
-No network and no secrets. The suite is 140 tests across 11 files. Each file maps to the vectors it runs:
+No network and no secrets. The suite is 171 tests across 14 files. Each file maps to the vectors it runs:
 
 | Test file | Vectors |
 | --- | --- |
@@ -91,10 +98,13 @@ No network and no secrets. The suite is 140 tests across 11 files. Each file map
 | `tests/contracts.test.ts` | `abi-oracle.json`: calldata and log encoding against an independent viem encoder. `kohaku-rs-payment.json`: the announce, register, and log fixtures |
 | `tests/derive.test.ts` | none in `tests/vectors/`. Inline Rust golden values from `namnc/pq-stealth-scheme3-public` for the HKDF keygen seed |
 | `tests/retired-suite.test.ts` | `retired-suite.json`: a deterministic late schemeId 3 payment after the ERC-6538 entry is cleared, plus an in-memory registry flow |
+| `tests/stale-meta.test.ts` | `stale-meta.json`: a key rotation inside schemeId 3, the stale cache flagged by the registry check, and a deterministic payment to the old meta-address found and flagged by the key history |
+| `tests/backup.test.ts` | `erc8810-backup.json`: every ERC-8810 test case (tags, commitment, rotation hash, seal, EIP-712 digest and signature, the 24-word seed vector with its ML-DSA-44 key), plus the pinned scheme 3 keys from the same seed |
+| `tests/differential.test.ts` | none fixed. 1000 fast-check runs at seed 20261206 against the MetaMask Snap's scheme 3 path and a from-the-ERC oracle; a mismatch prints a new vector |
 | `tests/agility.test.ts` | none in `tests/vectors/`. Live construction of the pluggable KEM interface, suite registration, and an end-to-end swap to ML-KEM-1024 (not part of ERC-8441) |
 | `tests/coverage.test.ts` | `section-1.json` and `section-2.json`: fails if any official vector row is not exercised by name (29 of 29) |
 
-`tests/vectors/` holds copies. `section-*.json` come from `ethereum/ERCs` `assets/erc-8441/vectors` (CC0). `ml-kem-768-acvp.json` is the subset of NIST ACVP-Server data vendored by the Rust reference's `vectors/tier1`. `retired-suite.json` pins a deterministic late schemeId 3 payment.
+`tests/vectors/` holds copies. `section-*.json` come from `ethereum/ERCs` `assets/erc-8441/vectors` (CC0). `ml-kem-768-acvp.json` is the subset of NIST ACVP-Server data vendored by the Rust reference's `vectors/tier1`. `retired-suite.json` pins a deterministic late schemeId 3 payment. `stale-meta.json` pins a payment to a rotated-away meta-address. `erc8810-backup.json` copies the ERC-8810 test cases from `ethereum/ERCs` PR 2313 (CC0) and adds this package's scheme 3 outputs for the same seed.
 
 ## KEM agility
 
@@ -147,6 +157,47 @@ A recipient retires a suite by clearing its ERC-6538 entry (`encodeRegisterKeys(
 
 `tests/retired-suite.test.ts` runs the whole flow against an in-memory ERC-6538 model built from real calldata, and `tests/vectors/retired-suite.json` pins a deterministic late schemeId 3 payment.
 
+## Stale cached meta-address
+
+A recipient can also rotate keys without leaving schemeId 3: derive the next `keygenIndex` and register it again with `registerKeys(3, meta)`. A sender that cached the old meta-address keeps paying keys the recipient's current scanner no longer covers.
+
+- Sender: `checkCachedMetaAddress(cached, freshRegistryRead)` before paying. `stale` comes back with the fresh meta-address to pay instead. `cleared` and `invalid` mean do not pay under schemeId 3.
+- Recipient: `createKeyHistory(generations, current)` and `scanKeyHistory(history, announcements)`. Every generation stays in the history, so a payment made from a stale cache is still found, comes back with `stale: true` and its generation, and opens with that generation's master key.
+
+## One backup for two things (ERC-8810)
+
+[ERC-8810](https://ethereum-magicians.org/t/erc-8810-post-quantum-recovery-registry/30626) lets an account commit early to a post-quantum key in a registry at `0x0000000000002128fD14004c9f5EA831e93f2022` (Ethereum, Base, Arbitrum One, OP Mainnet). `deriveBackup(E, account)` turns one 32-byte seed `E`, written as 24 BIP-39 words, into both:
+
+1. the ERC-8810 entry, exactly as the ERC recommends: `xi = keccak256(abi.encode(keccak256("PQRecoveryRegistry/ml-dsa-44/v1"), E, account))`, the ML-DSA-44 key from `ML-DSA.KeyGen_internal(xi)` (FIPS 204), `commitment = keccak256(0xD1 || pk)`, and the rotation secret and rotation hash for the entry's nonce;
+2. the ERC-8441 scheme 3 keys, from `master = keccak256(abi.encode(keccak256("erc8441-ts/erc-8810-backup/erc-8441-scheme-3-master/v1"), E, account))` fed to `deriveKeys`. This part is this package's convention, not part of either ERC.
+
+Every value is keccak256 over an ABI tuple that starts with a different tag hash, so the recovery key, the rotation secrets and the stealth keys never share bytes, and knowing one reveals nothing about another. `deriveBackup` also refuses outright if any two derived secrets coincide.
+
+`0xD1` is the EIP-7932 algorithm type EIP-8051 assigns to ML-DSA (FIPS 204), and the one ERC-8810 lists for ML-DSA-44. The tests reproduce the ERC's seed vector byte for byte: `E = 0x68a7...ce7c` and account `0xf39F...2266` give the ML-DSA-44 seed `0x19da5e0c...de04`, `commitment = 0xc251c642014d96a4e928a3df1daa6fe84bb3809946e8356133303f16876a270e` and `rotationHash = 0x2806ebe5...3c4e`. `node scripts/check-erc8810-mainnet.ts` compares the same values with the deployed registry's `commitmentOf`, `rotationHashOf`, `sealOf` and `domainSeparator`, and its code hash, using `eth_call` only. Nothing in this package signs or sends a transaction.
+
+```ts
+import { generateBackupSeed, backupSeedToWords, deriveBackup, encodeRecoveryRegister } from 'erc8441-ts';
+
+const E = generateBackupSeed();
+const words = backupSeedToWords(E);          // write these down, offline
+const b = deriveBackup(E, account);
+b.stealth.metaAddress                        // register with ERC-6538 registerKeys(3, meta)
+encodeRecoveryRegister(b.recovery.alg, b.recovery.commitment, b.recovery.rotationHash); // ERC-8810 register calldata
+```
+
+## Differential fuzz
+
+`tests/differential.test.ts` runs three implementations on the same random inputs and requires byte-equal answers: this package, the MetaMask Snap's scheme 3 path (`tests/snap/`, copied from `eph-private-receive-snap` at `3c3fbcd`, running on the Snap's exact SDK pin `@ephmoney/stealth-receive` 0.2.0 with `@noble` 1.x), and a naive oracle written straight from the ERC text (`tests/oracle/`). Each run compares the meta-address of two key generations, the stealth address, the view tag, `epk || ct`, the announce calldata, and the scan result under the paid keys, the rotated keys and a stranger's keys, with random corruption of `ct`, `epk`, the view tag or the address. It also checks the stale cached meta-address case in every leg.
+
+The SDK's scheme 3 module is itself vendored from this package, so the oracle is the independent leg. The Snap leg catches drift in the Snap's own decoding, wrapper and library versions.
+
+```shell
+npm test                                             # 1000 runs at seed 20261206
+FUZZ_SEED=$RANDOM FUZZ_RUNS=5000 npx vitest run tests/differential.test.ts
+```
+
+A mismatch prints the fast-check seed and path and a JSON vector to pin in `tests/vectors/`.
+
 ## Benchmark
 
 `npm run bench` (or `node bench/run.ts [runs] [out.json]`) compares schemeId 1 and schemeId 3 on sizes, sender time and scan time for 10k announcements. See [`bench/README.md`](bench/README.md).
@@ -177,7 +228,7 @@ npm test
 
 What this does not claim:
 
-- The package is not audited.
+- No independent security review has been done.
 - Spending keys remain secp256k1, as the ERC specifies. This is not a claim of quantum-safe spending.
 - These results are from the fixtures and official vectors vendored in `tests/vectors/`. They are not a live-network survey.
 - Byte-for-byte agreement with a future Rust or TypeScript revision is not guaranteed if those references change. Re-run the suite against updated fixtures if they do.

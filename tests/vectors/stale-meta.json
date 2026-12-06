@@ -1,0 +1,28 @@
+{
+  "description": "erc8441-ts: a sender pays a cached schemeId 3 meta-address after the recipient rotated to the next keygen index and re-registered. Deterministic (fixed master, esk and ML-KEM m).",
+  "master": "0x5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+  "generations": [
+    {
+      "keygenIndex": 0,
+      "metaAddressHash": "0x613d1f59d5cd88f6f9537a753df0549ccaae3a6611b82aa0aa122aa12e3c5de0"
+    },
+    {
+      "keygenIndex": 1,
+      "metaAddressHash": "0xd1d2eb981c2194b3f2791a2a5265e256ccd8f45f3d8f83cce7af6d5a45ed3eac"
+    }
+  ],
+  "ephemeralSecretKey": "0x0707070707070707070707070707070707070707070707070707070707070707",
+  "encapsulationRandomness": "0x0909090909090909090909090909090909090909090909090909090909090909",
+  "stalePayment": {
+    "generation": 0,
+    "stealthAddress": "0xb75d40F6f649abFF60dFDdED6F5E3C4700Fea8Ee",
+    "viewTag": 206,
+    "ephemeralPubKeyHash": "0xebf3be71dffe0c8001bf0fb1142c40f88b017065de3d58b32c70881d567304f6"
+  },
+  "freshPayment": {
+    "generation": 1,
+    "stealthAddress": "0x93f29C92848941089153bea51Fd78e475A682D31",
+    "viewTag": 244,
+    "ephemeralPubKeyHash": "0xb4745a601c4ace25c91b177d6c040d6d5efffbcb868ce287baf6458fd57b7dc8"
+  }
+}

@@ -33,3 +33,36 @@ export {
 export type { AnnouncementCall, AnnouncementLog } from './contracts.ts';
 export { ANNOUNCER, REGISTRY } from './constants.ts';
 export { deriveKeygenSeed, deriveKeys, SCHEME_NAME } from './derive.ts';
+export {
+  ALG_ML_DSA_44,
+  BACKUP_SEED_LENGTH,
+  backupSeedToWords,
+  deriveBackup,
+  deriveRecoveryKey,
+  deriveRecoveryKeySeed,
+  deriveRotationSecret,
+  deriveStealthMaster,
+  encodeRecoveryRegister,
+  ERC8810_CODE_HASH,
+  ERC8810_REGISTRY,
+  generateBackupSeed,
+  MAX_SIGNATURE_LIFETIME,
+  ML_DSA_44_KEY_TAG,
+  ML_DSA_44_PUBLIC_KEY_LENGTH,
+  recoveryCommitment,
+  recoveryNativeAddress,
+  REGISTER_TYPEHASH,
+  registerDigest,
+  ROTATION_DELAY,
+  ROTATION_TAG,
+  rotationHash,
+  SEAL_TAG,
+  sealHash,
+  SECRET_TAG,
+  STEALTH_MASTER_LABEL,
+  STEALTH_MASTER_TAG,
+  wordsToBackupSeed,
+} from './backup.ts';
+export type { Backup, BackupOptions, RecoveryKey, RegisterMessage } from './backup.ts';
+export { checkCachedMetaAddress, createKeyHistory, metaAddressHash, scanKeyHistory } from './rotation.ts';
+export type { CachedMetaAddressStatus, HistoryMatch, KeyGeneration, KeyHistory } from './rotation.ts';
