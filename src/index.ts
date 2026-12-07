@@ -66,3 +66,23 @@ export {
 export type { Backup, BackupOptions, RecoveryKey, RegisterMessage } from './backup.ts';
 export { checkCachedMetaAddress, createKeyHistory, metaAddressHash, scanKeyHistory } from './rotation.ts';
 export type { CachedMetaAddressStatus, HistoryMatch, KeyGeneration, KeyHistory } from './rotation.ts';
+export {
+  checkRecipientPoisoning,
+  classifyRecipientCode,
+  DELEGATION_PREFIX,
+  getCodeFromProvider,
+  KNOWN_POISONING_DELEGATES,
+  parseDelegation,
+  POISONING_LIST_SOURCE,
+  POISONING_WARNING,
+} from './poisoning.ts';
+export type { Eip1193Like, GetCode, PoisoningCheck } from './poisoning.ts';
+export {
+  chooseScheme,
+  CLASSICAL_ONLY_NOTE,
+  DEFAULT_SCHEME_ID,
+  discoveryPrivacy,
+  SCHEME_1_ID,
+  SCHEME_1_META_ADDRESS_LENGTH,
+} from './privacy.ts';
+export type { DiscoveryPrivacy, SchemeChoice } from './privacy.ts';

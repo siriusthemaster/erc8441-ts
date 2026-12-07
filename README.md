@@ -72,8 +72,30 @@ for (const log of logs) {
 | `backupSeedToWords`, `wordsToBackupSeed`, `generateBackupSeed` | recipient | the 32-byte backup seed `E` as 24 BIP-39 words |
 | `deriveBackup(E, account)` | recipient | one backup for two things: the ERC-8810 recovery entry and the scheme 3 keys |
 | `deriveRecoveryKey`, `deriveRotationSecret`, `recoveryCommitment`, `rotationHash`, `sealHash`, `registerDigest`, `encodeRecoveryRegister` | recipient | ERC-8810 values and calldata (built only, nothing is sent) |
+| `chooseScheme(entries)`, `DEFAULT_SCHEME_ID` | sender | scheme 3 by default from fresh ERC-6538 entries. Falls back to a scheme 1 entry and returns the note `classical-only discovery privacy` |
+| `discoveryPrivacy(schemeId)`, `CLASSICAL_ONLY_NOTE` | both | what protects discovery under a scheme (`hybrid` or `classical-only`). `spendingPostQuantum` is always `false` |
+| `checkRecipientPoisoning(recipient, getCode)`, `classifyRecipientCode`, `parseDelegation`, `getCodeFromProvider`, `KNOWN_POISONING_DELEGATES` | sender | EIP-7702 address poisoning check: read `eth_getCode` before showing a recipient from history and warn when it delegates (`0xef0100` and delegate) to a known poisoning delegate |
 
 Errors are `StealthError` with a stable `code`. Malformed announcements are never errors: they are skips. Malformed caller keys always are.
+
+## Scheme 3 by default
+
+New code should pay to and register under scheme 3. `chooseScheme` picks scheme 3 when the recipient has a valid scheme 3 entry and only falls back to scheme 1 with the note `classical-only discovery privacy`. Under both schemes the one-time address is a secp256k1 key, so spending is classical: `discoveryPrivacy(...).spendingPostQuantum` is always `false`.
+
+## EIP-7702 address poisoning
+
+Look-alike accounts that delegate (EIP-7702) to a poisoning contract get planted in transfer histories. Before a wallet shows a recipient from history:
+
+```ts
+import { checkRecipientPoisoning, getCodeFromProvider } from 'erc8441-ts';
+
+const check = await checkRecipientPoisoning(recipient, getCodeFromProvider(window.ethereum));
+if (check.knownPoisoning) showWarning(check.warning);
+```
+
+The initial list has the two delegates from the [Ethereum Magicians report](https://ethereum-magicians.org/t/unlabeled-eip-7702-address-poisoning-infrastructure-26-687-delegated-look-alike-accounts-two-delegates/30651): `0x7bafbC8C81159fDdF5e1b825D7BA88de0007E40a` and `0x0BcbfF74764Ca86325F0A3aCfC3deD47F2e7f9BE`. Pass your own list as the third argument to extend it.
+
+## Scan cost
 
 Scanning one `schemeId` 3 announcement costs one ECDH and one ML-KEM-768 decapsulation, with no cheaper prefilter. Cache the scanner and reuse it.
 
@@ -85,7 +107,7 @@ npm test
 
 Also available: `npm run typecheck`, `npm run lint`, and `npm run build`.
 
-No network and no secrets. The suite is 171 tests across 14 files. Each file maps to the vectors it runs:
+No network and no secrets. The suite is 192 tests across 16 files. Each file maps to the vectors it runs:
 
 | Test file | Vectors |
 | --- | --- |
@@ -103,8 +125,10 @@ No network and no secrets. The suite is 171 tests across 14 files. Each file map
 | `tests/differential.test.ts` | none fixed. 1000 fast-check runs at seed 20261206 against the MetaMask Snap's scheme 3 path and a from-the-ERC oracle; a mismatch prints a new vector |
 | `tests/agility.test.ts` | none in `tests/vectors/`. Live construction of the pluggable KEM interface, suite registration, and an end-to-end swap to ML-KEM-1024 (not part of ERC-8441) |
 | `tests/coverage.test.ts` | `section-1.json` and `section-2.json`: fails if any official vector row is not exercised by name (29 of 29) |
+| `tests/poisoning.test.ts` | `poisoning.json`: 8 EIP-7702 code cases (P-01 to P-08: plain EOA, both listed delegates, an unlisted delegate, contract code, short, long and wrong-version designators), plus an EIP-1193 `eth_getCode` mock |
+| `tests/privacy.test.ts` | none in `tests/vectors/`. Scheme 3 default, scheme 1 fallback with the `classical-only discovery privacy` note, and no PQ spending claim |
 
-`tests/vectors/` holds copies. `section-*.json` come from `ethereum/ERCs` `assets/erc-8441/vectors` (CC0). `ml-kem-768-acvp.json` is the subset of NIST ACVP-Server data vendored by the Rust reference's `vectors/tier1`. `retired-suite.json` pins a deterministic late schemeId 3 payment. `stale-meta.json` pins a payment to a rotated-away meta-address. `erc8810-backup.json` copies the ERC-8810 test cases from `ethereum/ERCs` PR 2313 (CC0) and adds this package's scheme 3 outputs for the same seed.
+`tests/vectors/` holds copies. `section-*.json` come from `ethereum/ERCs` `assets/erc-8441/vectors` (CC0). `ml-kem-768-acvp.json` is the subset of NIST ACVP-Server data vendored by the Rust reference's `vectors/tier1`. `retired-suite.json` pins a deterministic late schemeId 3 payment. `stale-meta.json` pins a payment to a rotated-away meta-address. `poisoning.json` pins EIP-7702 code cases for the two delegates from the Ethereum Magicians report. `erc8810-backup.json` copies the ERC-8810 test cases from `ethereum/ERCs` PR 2313 (CC0) and adds this package's scheme 3 outputs for the same seed.
 
 ## KEM agility
 
@@ -202,7 +226,7 @@ A mismatch prints the fast-check seed and path and a JSON vector to pin in `test
 
 `npm run bench` (or `node bench/run.ts [runs] [out.json]`) compares schemeId 1 and schemeId 3 on sizes, sender time and scan time for 10k announcements. See [`bench/README.md`](bench/README.md).
 
-## Interop report (2 December 2026)
+## Interop report (7 December 2026)
 
 This report is for the standalone package in this repository. It is an independent scheme 3 implementation, not a port of the Rust sources.
 
@@ -215,7 +239,10 @@ This report is for the standalone package in this repository. It is an independe
 | Vendored NIST ACVP ML-KEM-768 cases | all 26 pass (3 keyGen, 3 encapsulation, 10 decapsulation, 10 encapsulationKeyCheck) |
 | Retired-suite vector (`tests/vectors/retired-suite.json`) | late schemeId 3 payment after a cleared ERC-6538 entry matches, 0 mismatches |
 | KEM agility (`tests/agility.test.ts`) | 13 tests pass. The ML-KEM-1024 swap is test-only and is not part of ERC-8441 |
-| Full unit suite | 140 tests pass, 0 failures |
+| ERC-8810 backup vectors (`tests/vectors/erc8810-backup.json`) | every test case matches |
+| Differential fuzz (`tests/differential.test.ts`) | 1000 runs at seed 20261206, 0 disagreements |
+| EIP-7702 poisoning vectors (`tests/vectors/poisoning.json`) | 8 of 8 |
+| Full unit suite | 192 tests pass, 0 failures |
 
 How to reproduce:
 

@@ -1,0 +1,18 @@
+# Changelog
+
+## 0.2.0 (7 December 2026)
+
+Added
+- `chooseScheme` and `DEFAULT_SCHEME_ID`: scheme 3 (ERC-8441 hybrid ML-KEM-768 and secp256k1) is the default. A scheme 1 fallback returns the note `classical-only discovery privacy`.
+- `discoveryPrivacy(schemeId)`: `hybrid` or `classical-only` discovery. `spendingPostQuantum` is always `false`, because one-time addresses are secp256k1 keys.
+- EIP-7702 address poisoning check: `checkRecipientPoisoning`, `classifyRecipientCode`, `parseDelegation`, `getCodeFromProvider`, `KNOWN_POISONING_DELEGATES` with the two delegates from the Ethereum Magicians report.
+- ERC-8810 backup module (PR 2): one 24-word seed for the PQ recovery entry and the scheme 3 keys.
+- Stale cached meta-address check and key history scan.
+- Differential fuzz against the MetaMask Snap scheme 3 path and a from-the-ERC oracle.
+- Test vectors `poisoning.json`, `erc8810-backup.json`, `stale-meta.json`. README maps every test file to the vectors it runs.
+
+Tests: 192 (was 140 at 0.1.0).
+
+## 0.1.0 (2 December 2026)
+
+First release: ERC-8441 scheme 3 keys, meta-address, sender, scanner, ERC-5564 methods, Announcer and registry calldata, KEM agility, retired suites. 140 tests.
