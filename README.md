@@ -75,6 +75,7 @@ for (const log of logs) {
 | `chooseScheme(entries)`, `DEFAULT_SCHEME_ID` | sender | scheme 3 by default from fresh ERC-6538 entries. Falls back to a scheme 1 entry and returns the note `classical-only discovery privacy` |
 | `discoveryPrivacy(schemeId)`, `CLASSICAL_ONLY_NOTE` | both | what protects discovery under a scheme (`hybrid` or `classical-only`). `spendingPostQuantum` is always `false` |
 | `checkRecipientPoisoning(recipient, getCode)`, `classifyRecipientCode`, `parseDelegation`, `getCodeFromProvider`, `KNOWN_POISONING_DELEGATES` | sender | EIP-7702 address poisoning check: read `eth_getCode` before showing a recipient from history and warn when it delegates (`0xef0100` and delegate) to a known poisoning delegate |
+| `paymentTotal`, `cycleTotal`, `eip7976SignatureFloorGas`, leanSPHINCS estimate constants | both | estimates only: unaggregated leanSPHINCS spend calldata-floor gas from qu0b on ethereum/pm#2328, kept apart from measured receipts |
 
 Errors are `StealthError` with a stable `code`. Malformed announcements are never errors: they are skips. Malformed caller keys always are.
 
@@ -99,6 +100,30 @@ The initial list has the two delegates from the [Ethereum Magicians report](http
 
 Scanning one `schemeId` 3 announcement costs one ECDH and one ML-KEM-768 decapsulation, with no cheaper prefilter. Cache the scanner and reuse it.
 
+
+## Gas estimates for a later leanSPHINCS spend
+
+ERC-8441 scheme 3 still spends with secp256k1. The figures below are estimates for a later unaggregated leanSPHINCS spend of a stealth output, not measurements from this package, and they do not change `discoveryPrivacy(...).spendingPostQuantum` (still `false`).
+
+Source: [qu0b, 7 December 2026, ethereum/pm#2328](https://github.com/ethereum/pm/issues/2328#issuecomment-7478586327). The comment says that unaggregated, 7,740 B vs 4,660 B leanSPHINCS is about 520k vs 322k calldata floor gas.
+
+That is not the same as "signature about 5.7 kB, 144-bit, 322k gas". The 322k figure in the comment belongs to the 4,660 B set. 5,684 B (about 5.7 kB) is a different one-tree leanSPHINCS set, which the comment does not cite. The comment also does not state a 144-bit security level. Both cited sizes are in the ~128-bit family (the 7,740 B layered set is proved at 127 bits). Constants and the arithmetic live in `src/estimates.ts`.
+
+A 21,000 + 64 x signature-bytes check (EIP-7976 rate plus intrinsic) gives 319,240 and 516,360, which sit next to the rounded 322k and 520k citations. Totals below use the cited rounded floors.
+
+Measured Glamsterdam receipts (announce with metadata, first fund, ECDSA sweep) stay as published: 105,368 + 204,600 + 21,000 = 330,968 per payment, and 4,563,569 + those three steps = 4,894,537 for the four-step cycle.
+
+| Item | Kind | 4,660 B set | 7,740 B set | ECDSA (measured) |
+| --- | --- | ---: | ---: | ---: |
+| Signature size | estimate (qu0b) | 4,660 B | 7,740 B | 65 B typical |
+| Spend / sweep calldata floor | estimate (qu0b) | ~322,000 | ~520,000 | 21,000 |
+| Per payment (announce + fund + spend) | measured announce and fund, estimated spend | 631,968 | 829,968 | 330,968 |
+| Four-step cycle (register + announce + fund + spend) | measured register, announce and fund, estimated spend | 5,195,537 | 5,393,537 | 4,894,537 |
+
+The cited spend floor is already above the measured 204,600 cost of creating a fresh account, so a leanSPHINCS sweep would be set by the signature floor even if the destination were new. These totals have not been measured on a PQ devnet.
+
+A proposed wording for the ERC-8441 Cost section (Sirius is an implementer, not the author; namnc is the author) is in [`docs/erc-8441-cost-leansphincs.md`](docs/erc-8441-cost-leansphincs.md).
+
 ## Tests
 
 ```shell
@@ -107,7 +132,7 @@ npm test
 
 Also available: `npm run typecheck`, `npm run lint`, and `npm run build`.
 
-No network and no secrets. The suite is 192 tests across 16 files. Each file maps to the vectors it runs:
+No network and no secrets. The suite is 198 tests across 17 files. Each file maps to the vectors it runs:
 
 | Test file | Vectors |
 | --- | --- |
@@ -242,7 +267,8 @@ This report is for the standalone package in this repository. It is an independe
 | ERC-8810 backup vectors (`tests/vectors/erc8810-backup.json`) | every test case matches |
 | Differential fuzz (`tests/differential.test.ts`) | 1000 runs at seed 20261206, 0 disagreements |
 | EIP-7702 poisoning vectors (`tests/vectors/poisoning.json`) | 8 of 8 |
-| Full unit suite | 192 tests pass, 0 failures |
+| LeanSPHINCS spend estimates (`tests/estimates.test.ts`) | pins qu0b's 4,660 B ~ 322k and 7,740 B ~ 520k floors, the EIP-7976 check, and the recomputed totals |
+| Full unit suite | 198 tests pass, 0 failures |
 
 How to reproduce:
 
