@@ -10,6 +10,7 @@ npm run conformance                                    # this package
 node conformance/run.ts ./my-adapter.ts                 # a TypeScript or JavaScript library
 node conformance/run.ts --cmd "./my-adapter-binary"     # anything else, JSON lines on stdin and stdout
 npm run conformance:rust-ref                            # the ERC author's Rust reference (needs cargo)
+TACIT_DIR=./tacit npm run conformance:tacit             # Tacit's scheme 3 exits, from a checkout of z0r0z/tacit
 ```
 
 Add `--json report.json` for a machine-readable report and `--name "..."` to label a stdio implementation. Exit code 0 means every case passes.
@@ -63,5 +64,6 @@ For a library with the Kohaku stealth API (Kohaku TypeScript, erc8441-ts, @ephmo
 | namnc/pq-stealth-scheme3-public 9e05321, crates/per-payment (ERC-8441 author reference, Rust) | 19/19 |
 | Kohaku stealth TypeScript, ethereum/kohaku packages/stealth a0b039e | 19/19 |
 | @ephmoney/stealth-receive `/pq`, branch feat/create-receiver | 19/19 |
+| Tacit, z0r0z/tacit a1342ad1, dapp/stealth-pq.js (`TACIT_DIR=... npm run conformance:tacit`) | 19/19 |
 
 To list your implementation here, open an issue with the `--json` report.
