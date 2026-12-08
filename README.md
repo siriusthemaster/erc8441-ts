@@ -134,6 +134,10 @@ Spending is where the cost is. One-time outputs still spend with secp256k1, and 
 
 [EIP-8288](https://ethereum-magicians.org/t/eip-8288-frame-type-for-pq-sig-and-stark-aggregation/28723) moves verification of signatures and proofs off the per-signature path. The proposal to ship it first with leanPCS is what could make a post-quantum spend or recovery path for stealth outputs affordable enough for a wallet to offer. This package does not implement or measure 8288, and every figure above is before it. Until it ships, treat a post-quantum spend of a scheme 3 output as a rescue path, not an everyday one.
 
+## Conformance suite
+
+`conformance/` runs any ERC-8441 scheme 3 implementation, in any language, through 19 cases built from the official Section 2 vectors plus frozen end-to-end payments: `npm run conformance`, or `node conformance/run.ts ./your-adapter.ts`, or `--cmd` for a program that speaks JSON lines. The ERC author's Rust reference, Kohaku's TypeScript package and this package all pass 19/19. See [`conformance/README.md`](conformance/README.md).
+
 ## Tests
 
 ```shell
