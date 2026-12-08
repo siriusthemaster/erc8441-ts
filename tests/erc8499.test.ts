@@ -1,0 +1,112 @@
+import { readFileSync } from 'node:fs';
+import { mnemonicToSeedSync } from '@scure/bip39';
+import { describe, expect, it } from 'vitest';
+
+import { fromHex, toHex, utf8ToBytes } from '../src/bytes.ts';
+import {
+  backupSeedFromPhrase,
+  deriveBackup,
+  erc8499AppSecret,
+  erc8499Info,
+  erc8499RandomRoot,
+  erc8499Root,
+  ERC8543_E_LABEL,
+  normalizePhrase,
+  StealthError,
+} from '../src/index.ts';
+
+const V = JSON.parse(readFileSync(new URL('./vectors/erc8499.json', import.meta.url), 'utf8'));
+const B = JSON.parse(readFileSync(new URL('./vectors/erc8543-backup.json', import.meta.url), 'utf8'));
+const hex = (b: Uint8Array): string => toHex(b).slice(2);
+
+describe('ERC-8499 root and application secrets (ERC vectors)', () => {
+  for (const c of V.cases) {
+    it(`${c.mnemonic.split(' ')[0]}… passphrase "${c.passphrase}"`, () => {
+      expect(hex(mnemonicToSeedSync(c.mnemonic, c.passphrase))).toBe(c.S);
+
+      const R = erc8499Root(c.mnemonic, c.passphrase);
+
+      expect(hex(R)).toBe(c.R);
+      expect(hex(erc8499AppSecret(R, V.label, 0, 32))).toBe(c.appSecret0);
+
+      if (c.appSecretL48) {
+        const long = erc8499AppSecret(R, V.label, 0, 48);
+
+        expect(hex(long)).toBe(c.appSecretL48);
+        expect(hex(long).startsWith(c.appSecret0)).toBe(false);
+      }
+    });
+  }
+
+  it('random root and max account', () => {
+    const R = erc8499RandomRoot(fromHex(V.random.ikm));
+
+    expect(hex(R)).toBe(V.random.R);
+    expect(hex(erc8499AppSecret(R, V.label, 0xffff_ffff))).toBe(V.random.appSecretMaxAccount);
+  });
+
+  it('info layout of the first stateless seed', () => {
+    expect(hex(erc8499Info(0x01, 0, 32, utf8ToBytes('example.org/stateless/v1')))).toBe(V.statelessInfoAccount0);
+  });
+
+  it('normalizes what a user types', () => {
+    const typed = '  Abandon abandon ABANDON abandon abandon abandon abandon abandon abandon abandon abandon abandon\tabandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon ART ';
+
+    expect(normalizePhrase(typed)).toBe(V.cases[0].mnemonic);
+    expect(hex(erc8499Root(typed))).toBe(V.cases[0].R);
+  });
+});
+
+describe('ERC-8499 rejects (ERC list)', () => {
+  const R = erc8499Root(V.cases[0].mnemonic);
+  const rejects = (fn: () => unknown): void => {
+    expect(fn).toThrow(StealthError);
+  };
+
+  it('abandon x24 (checksum fails) and a word outside the list', () => {
+    rejects(() => erc8499Root(Array(24).fill('abandon').join(' ')));
+    rejects(() => erc8499Root(V.cases[0].mnemonic.replace(/art$/, 'artz')));
+  });
+
+  it('IKM under 32 bytes', () => rejects(() => erc8499RandomRoot(new Uint8Array(31))));
+  it('empty label and a 256-byte label', () => {
+    rejects(() => erc8499AppSecret(R, ''));
+    rejects(() => erc8499AppSecret(R, 'a'.repeat(256)));
+  });
+  it('account 2^32', () => rejects(() => erc8499AppSecret(R, V.label, 2 ** 32)));
+  it('lengths 31 and 16321', () => {
+    rejects(() => erc8499AppSecret(R, V.label, 0, 31));
+    rejects(() => erc8499AppSecret(R, V.label, 0, 16_321));
+  });
+  it('a root that is not 64 bytes', () => rejects(() => erc8499AppSecret(new Uint8Array(32), V.label)));
+});
+
+describe('ERC-8543: E from an existing phrase (ERC-8499)', () => {
+  it('matches the ERC-8543 test case', () => {
+    expect(ERC8543_E_LABEL).toBe(B.phrase.label);
+    expect(toHex(backupSeedFromPhrase(B.phrase.mnemonic, B.phrase.passphrase))).toBe(B.phrase.E);
+  });
+
+  it('the same root under example.app.gas gives the ERC-8499 vector', () => {
+    expect(toHex(erc8499AppSecret(erc8499Root(B.phrase.mnemonic), 'example.app.gas'))).toBe(B.phrase.exampleAppGas);
+  });
+
+  it('a passphrase changes E; the phrase restores the whole backup', () => {
+    const a = backupSeedFromPhrase(B.phrase.mnemonic);
+    const b = backupSeedFromPhrase(B.phrase.mnemonic, 'TREZOR');
+
+    expect(toHex(a)).not.toBe(toHex(b));
+
+    const account = B.seed.account;
+    const first = deriveBackup(a, account);
+    const again = deriveBackup(backupSeedFromPhrase(` ${B.phrase.mnemonic.toUpperCase()} `), account);
+
+    expect(again.recovery.commitment).toBe(first.recovery.commitment);
+    expect(toHex(again.recovery.secret)).toBe(toHex(first.recovery.secret));
+    expect(toHex(again.stealth.masterKey)).toBe(toHex(first.stealth.masterKey));
+  });
+
+  it('rejects a bad phrase', () => {
+    expect(() => backupSeedFromPhrase(Array(24).fill('abandon').join(' '))).toThrow(StealthError);
+  });
+});

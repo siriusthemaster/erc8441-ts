@@ -70,8 +70,8 @@ for (const log of logs) {
 | `checkCachedMetaAddress(cached, fresh)` | sender | compare a cached meta-address with a fresh ERC-6538 read: `current`, `stale` (with the fresh one), `cleared` or `invalid` |
 | `createKeyHistory`, `scanKeyHistory` | recipient | scan every key generation ever registered under one `schemeId`, and flag a payment to an old one as `stale` |
 | `backupSeedToWords`, `wordsToBackupSeed`, `generateBackupSeed` | recipient | the 32-byte backup seed `E` as 24 BIP-39 words |
-| `deriveBackup(E, account)` | recipient | one backup for two things: the ERC-8810 recovery entry and the scheme 3 keys |
-| `deriveRecoveryKey`, `deriveRotationSecret`, `recoveryCommitment`, `rotationHash`, `sealHash`, `registerDigest`, `encodeRecoveryRegister` | recipient | ERC-8810 values and calldata (built only, nothing is sent) |
+| `deriveBackup(E, account)` | recipient | one backup for two things: the ERC-8543 recovery entry and the scheme 3 keys |
+| `deriveRecoveryKey`, `deriveRotationSecret`, `recoveryCommitment`, `rotationHash`, `sealHash`, `registerDigest`, `encodeRecoveryRegister` | recipient | ERC-8543 values and calldata (built only, nothing is sent) |
 | `chooseScheme(entries)`, `DEFAULT_SCHEME_ID` | sender | scheme 3 by default from fresh ERC-6538 entries. Falls back to a scheme 1 entry and returns the note `classical-only discovery privacy` |
 | `discoveryPrivacy(schemeId)`, `CLASSICAL_ONLY_NOTE` | both | what protects discovery under a scheme (`hybrid` or `classical-only`). `spendingPostQuantum` is always `false` |
 | `checkRecipientPoisoning(recipient, getCode)`, `classifyRecipientCode`, `parseDelegation`, `getCodeFromProvider`, `KNOWN_POISONING_DELEGATES` | sender | EIP-7702 address poisoning check: read `eth_getCode` before showing a recipient from history and warn when it delegates (`0xef0100` and delegate) to a known poisoning delegate |
@@ -121,14 +121,14 @@ No network and no secrets. The suite is 192 tests across 16 files. Each file map
 | `tests/derive.test.ts` | none in `tests/vectors/`. Inline Rust golden values from `namnc/pq-stealth-scheme3-public` for the HKDF keygen seed |
 | `tests/retired-suite.test.ts` | `retired-suite.json`: a deterministic late schemeId 3 payment after the ERC-6538 entry is cleared, plus an in-memory registry flow |
 | `tests/stale-meta.test.ts` | `stale-meta.json`: a key rotation inside schemeId 3, the stale cache flagged by the registry check, and a deterministic payment to the old meta-address found and flagged by the key history |
-| `tests/backup.test.ts` | `erc8810-backup.json`: every ERC-8810 test case (tags, commitment, rotation hash, seal, EIP-712 digest and signature, the 24-word seed vector with its ML-DSA-44 key), plus the pinned scheme 3 keys from the same seed |
+| `tests/erc8543.test.ts` | `erc8543-backup.json`: every ERC-8543 test case (tags, commitment, rotation hash, seal, EIP-712 digest and signature, the 24-word seed vector with its ML-DSA-44 key), plus the pinned scheme 3 keys from the same seed |
 | `tests/differential.test.ts` | none fixed. 1000 fast-check runs at seed 20261206 against the MetaMask Snap's scheme 3 path and a from-the-ERC oracle; a mismatch prints a new vector |
 | `tests/agility.test.ts` | none in `tests/vectors/`. Live construction of the pluggable KEM interface, suite registration, and an end-to-end swap to ML-KEM-1024 (not part of ERC-8441) |
 | `tests/coverage.test.ts` | `section-1.json` and `section-2.json`: fails if any official vector row is not exercised by name (29 of 29) |
 | `tests/poisoning.test.ts` | `poisoning.json`: 8 EIP-7702 code cases (P-01 to P-08: plain EOA, both listed delegates, an unlisted delegate, contract code, short, long and wrong-version designators), plus an EIP-1193 `eth_getCode` mock |
 | `tests/privacy.test.ts` | none in `tests/vectors/`. Scheme 3 default, scheme 1 fallback with the `classical-only discovery privacy` note, and no PQ spending claim |
 
-`tests/vectors/` holds copies. `section-*.json` come from `ethereum/ERCs` `assets/erc-8441/vectors` (CC0). `ml-kem-768-acvp.json` is the subset of NIST ACVP-Server data vendored by the Rust reference's `vectors/tier1`. `retired-suite.json` pins a deterministic late schemeId 3 payment. `stale-meta.json` pins a payment to a rotated-away meta-address. `poisoning.json` pins EIP-7702 code cases for the two delegates from the Ethereum Magicians report. `erc8810-backup.json` copies the ERC-8810 test cases from `ethereum/ERCs` PR 2313 (CC0) and adds this package's scheme 3 outputs for the same seed.
+`tests/vectors/` holds copies. `section-*.json` come from `ethereum/ERCs` `assets/erc-8441/vectors` (CC0). `ml-kem-768-acvp.json` is the subset of NIST ACVP-Server data vendored by the Rust reference's `vectors/tier1`. `retired-suite.json` pins a deterministic late schemeId 3 payment. `stale-meta.json` pins a payment to a rotated-away meta-address. `poisoning.json` pins EIP-7702 code cases for the two delegates from the Ethereum Magicians report. `erc8543-backup.json` copies the ERC-8543 test cases from `ethereum/ERCs` PR 2313 (CC0) and adds this package's scheme 3 outputs for the same seed.
 
 ## KEM agility
 
@@ -188,16 +188,18 @@ A recipient can also rotate keys without leaving schemeId 3: derive the next `ke
 - Sender: `checkCachedMetaAddress(cached, freshRegistryRead)` before paying. `stale` comes back with the fresh meta-address to pay instead. `cleared` and `invalid` mean do not pay under schemeId 3.
 - Recipient: `createKeyHistory(generations, current)` and `scanKeyHistory(history, announcements)`. Every generation stays in the history, so a payment made from a stale cache is still found, comes back with `stale: true` and its generation, and opens with that generation's master key.
 
-## One backup for two things (ERC-8810)
+## One backup for two things (ERC-8543)
 
-[ERC-8810](https://ethereum-magicians.org/t/erc-8810-post-quantum-recovery-registry/30626) lets an account commit early to a post-quantum key in a registry at `0x0000000000002128fD14004c9f5EA831e93f2022` (Ethereum, Base, Arbitrum One, OP Mainnet). `deriveBackup(E, account)` turns one 32-byte seed `E`, written as 24 BIP-39 words, into both:
+ERC-8543 was tracked as ERC-8810 until z0r0z renumbered it in [ethereum/ERCs PR 2313](https://github.com/ethereum/ERCs/pull/2313). `ERC8810_REGISTRY` and `ERC8810_CODE_HASH` still work as deprecated aliases. The label of the scheme 3 master keeps its old bytes, so a backup made with 0.2.0 restores the same stealth keys.
 
-1. the ERC-8810 entry, exactly as the ERC recommends: `xi = keccak256(abi.encode(keccak256("PQRecoveryRegistry/ml-dsa-44/v1"), E, account))`, the ML-DSA-44 key from `ML-DSA.KeyGen_internal(xi)` (FIPS 204), `commitment = keccak256(0xD1 || pk)`, and the rotation secret and rotation hash for the entry's nonce;
+[ERC-8543](https://ethereum-magicians.org/t/erc-8810-post-quantum-recovery-registry/30626) lets an account commit early to a post-quantum key in a registry at `0x0000000000002128fD14004c9f5EA831e93f2022` (Ethereum, Base, Arbitrum One, OP Mainnet). `deriveBackup(E, account)` turns one 32-byte seed `E`, written as 24 BIP-39 words, into both:
+
+1. the ERC-8543 entry, exactly as the ERC recommends: `xi = keccak256(abi.encode(keccak256("PQRecoveryRegistry/ml-dsa-44/v1"), E, account))`, the ML-DSA-44 key from `ML-DSA.KeyGen_internal(xi)` (FIPS 204), `commitment = keccak256(0xD1 || pk)`, and the rotation secret and rotation hash for the entry's nonce;
 2. the ERC-8441 scheme 3 keys, from `master = keccak256(abi.encode(keccak256("erc8441-ts/erc-8810-backup/erc-8441-scheme-3-master/v1"), E, account))` fed to `deriveKeys`. This part is this package's convention, not part of either ERC.
 
 Every value is keccak256 over an ABI tuple that starts with a different tag hash, so the recovery key, the rotation secrets and the stealth keys never share bytes, and knowing one reveals nothing about another. `deriveBackup` also refuses outright if any two derived secrets coincide.
 
-`0xD1` is the EIP-7932 algorithm type EIP-8051 assigns to ML-DSA (FIPS 204), and the one ERC-8810 lists for ML-DSA-44. The tests reproduce the ERC's seed vector byte for byte: `E = 0x68a7...ce7c` and account `0xf39F...2266` give the ML-DSA-44 seed `0x19da5e0c...de04`, `commitment = 0xc251c642014d96a4e928a3df1daa6fe84bb3809946e8356133303f16876a270e` and `rotationHash = 0x2806ebe5...3c4e`. `node scripts/check-erc8810-mainnet.ts` compares the same values with the deployed registry's `commitmentOf`, `rotationHashOf`, `sealOf` and `domainSeparator`, and its code hash, using `eth_call` only. Nothing in this package signs or sends a transaction.
+`0xD1` is the EIP-7932 algorithm type EIP-8051 assigns to ML-DSA (FIPS 204), and the one ERC-8543 lists for ML-DSA-44. The tests reproduce the ERC's seed vector byte for byte: `E = 0x68a7...ce7c` and account `0xf39F...2266` give the ML-DSA-44 seed `0x19da5e0c...de04`, `commitment = 0xc251c642014d96a4e928a3df1daa6fe84bb3809946e8356133303f16876a270e` and `rotationHash = 0x2806ebe5...3c4e`. `node scripts/check-erc8543-mainnet.ts` compares the same values with the deployed registry's `commitmentOf`, `rotationHashOf`, `sealOf` and `domainSeparator`, and its code hash, using `eth_call` only. Nothing in this package signs or sends a transaction.
 
 ```ts
 import { generateBackupSeed, backupSeedToWords, deriveBackup, encodeRecoveryRegister } from 'erc8441-ts';
@@ -206,9 +208,20 @@ const E = generateBackupSeed();
 const words = backupSeedToWords(E);          // write these down, offline
 const b = deriveBackup(E, account);
 b.stealth.metaAddress                        // register with ERC-6538 registerKeys(3, meta)
-encodeRecoveryRegister(b.recovery.alg, b.recovery.commitment, b.recovery.rotationHash); // ERC-8810 register calldata
+encodeRecoveryRegister(b.recovery.alg, b.recovery.commitment, b.recovery.rotationHash); // ERC-8543 register calldata
 ```
 
+
+### E from a phrase the wallet already has (ERC-8499)
+
+A wallet that already has a BIP-39 phrase does not need a second backup. `backupSeedFromPhrase(phrase, passphrase?)` returns `E` as ERC-8543 recommends: the [ERC-8499](https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8499.md) application secret for account `0` under the label `PQRecoveryRegistry/E/v1`, that is `HKDF-Expand(R, 0x03 || be32(0) || be16(32) || len8(label) || label, 32)` with `R = HKDF-Extract("HBKD/v1", BIP39-Seed(M, P))`. Only hash functions are involved, never BIP-32. The phrase `abandon` x23 `art` gives `E = 0x0ae173a0...c678`, the ERC-8543 test case. `tests/erc8499.test.ts` also runs every ERC-8499 root and application-secret vector and its list of inputs to reject.
+
+```ts
+const E = backupSeedFromPhrase(phrase);   // same words restore the entry and the stealth keys
+const b = deriveBackup(E, account);
+```
+
+`encodeEntryOf`, `decodeEntryOf`, `entryStorageSlot`, `decodeEntryStorage` and `checkRecoveryEntry` read an entry back (by `eth_call` or straight from storage, with the bit packing the ERC fixes) and give the warnings ERC-8543 asks wallets to show: an entry written by code with `keyAuthorized = false`, a contested entry, or an entry for a different key.
 ## Differential fuzz
 
 `tests/differential.test.ts` runs three implementations on the same random inputs and requires byte-equal answers: this package, the MetaMask Snap's scheme 3 path (`tests/snap/`, copied from `eph-private-receive-snap` at `3c3fbcd`, running on the Snap's exact SDK pin `@ephmoney/stealth-receive` 0.2.0 with `@noble` 1.x), and a naive oracle written straight from the ERC text (`tests/oracle/`). Each run compares the meta-address of two key generations, the stealth address, the view tag, `epk || ct`, the announce calldata, and the scan result under the paid keys, the rotated keys and a stranger's keys, with random corruption of `ct`, `epk`, the view tag or the address. It also checks the stale cached meta-address case in every leg.
@@ -239,7 +252,7 @@ This report is for the standalone package in this repository. It is an independe
 | Vendored NIST ACVP ML-KEM-768 cases | all 26 pass (3 keyGen, 3 encapsulation, 10 decapsulation, 10 encapsulationKeyCheck) |
 | Retired-suite vector (`tests/vectors/retired-suite.json`) | late schemeId 3 payment after a cleared ERC-6538 entry matches, 0 mismatches |
 | KEM agility (`tests/agility.test.ts`) | 13 tests pass. The ML-KEM-1024 swap is test-only and is not part of ERC-8441 |
-| ERC-8810 backup vectors (`tests/vectors/erc8810-backup.json`) | every test case matches |
+| ERC-8543 backup vectors (`tests/vectors/erc8543-backup.json`) | every test case matches |
 | Differential fuzz (`tests/differential.test.ts`) | 1000 runs at seed 20261206, 0 disagreements |
 | EIP-7702 poisoning vectors (`tests/vectors/poisoning.json`) | 8 of 8 |
 | Full unit suite | 192 tests pass, 0 failures |

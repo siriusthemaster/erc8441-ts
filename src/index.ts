@@ -45,6 +45,15 @@ export {
   deriveRotationSecret,
   deriveStealthMaster,
   encodeRecoveryRegister,
+  backupSeedFromPhrase,
+  checkRecoveryEntry,
+  decodeEntryOf,
+  decodeEntryStorage,
+  encodeEntryOf,
+  entryStorageSlot,
+  ERC8543_CODE_HASH,
+  ERC8543_E_LABEL,
+  ERC8543_REGISTRY,
   ERC8810_CODE_HASH,
   ERC8810_REGISTRY,
   generateBackupSeed,
@@ -64,8 +73,17 @@ export {
   STEALTH_MASTER_LABEL,
   STEALTH_MASTER_TAG,
   wordsToBackupSeed,
-} from './backup.ts';
-export type { Backup, BackupOptions, RecoveryKey, RegisterMessage } from './backup.ts';
+} from './erc8543.ts';
+export type { Backup, BackupOptions, RecoveryEntry, RecoveryEntryCheck, RecoveryKey, RegisterMessage } from './erc8543.ts';
+export {
+  erc8499AppSecret,
+  erc8499Info,
+  erc8499RandomRoot,
+  erc8499Root,
+  ERC8499_PURPOSE_APP_SECRET,
+  ERC8499_SALT,
+  normalizePhrase,
+} from './erc8499.ts';
 export { checkCachedMetaAddress, createKeyHistory, metaAddressHash, scanKeyHistory } from './rotation.ts';
 export type { CachedMetaAddressStatus, HistoryMatch, KeyGeneration, KeyHistory } from './rotation.ts';
 export {

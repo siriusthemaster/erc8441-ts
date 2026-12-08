@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+Changed
+- ERC-8810 is now ERC-8543 (renumbered by z0r0z in ethereum/ERCs PR 2313). Module `src/erc8543.ts`, `ERC8543_REGISTRY`, `ERC8543_CODE_HASH`, vectors `erc8543-backup.json`, script `check-erc8543-mainnet.ts`. Constants and hashes checked against the PR text at commit af759c05: unchanged. `ERC8810_REGISTRY` and `ERC8810_CODE_HASH` stay as deprecated aliases. `STEALTH_MASTER_LABEL` keeps its bytes so 0.2.0 backups restore the same stealth keys.
+
+Added
+- `backupSeedFromPhrase`: `E` from an existing BIP-39 phrase per ERC-8499 (label `PQRecoveryRegistry/E/v1`), matching the ERC-8543 test case. ERC-8499 helpers `erc8499Root`, `erc8499RandomRoot`, `erc8499AppSecret`, `erc8499Info`, `normalizePhrase`, with all ERC-8499 root and application-secret vectors and its reject list (`tests/vectors/erc8499.json`).
+- ERC-8543 entry reading: `encodeEntryOf`, `decodeEntryOf`, `entryStorageSlot`, `decodeEntryStorage`, `checkRecoveryEntry` (keyAuthorized, contested, key match, cutoff, with the warnings the ERC asks wallets to show).
+
 ## 0.2.0 (7 December 2026)
 
 Added
