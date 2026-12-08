@@ -18,6 +18,8 @@ export { deriveStealthAddress, deriveStealthKey } from './stealth.ts';
 export { checkStealthAddress, computeStealthKey, spendKey, stealthKeyFor } from './methods.ts';
 export { bindScanner, createScanner, scanAnnouncement, scanAnnouncements } from './scanner.ts';
 export type { AnnouncementFields, Match, Scanner } from './scanner.ts';
+export { createReceiver } from './receiver.ts';
+export type { Receiver, ReceiverKeys } from './receiver.ts';
 export { createScannerSet, scanLog, selectSuite } from './selection.ts';
 export type { LogMatch, RegistryEntries, ScannerSet, SuiteChoice } from './selection.ts';
 export {
