@@ -130,6 +130,12 @@ No network and no secrets. The suite is 192 tests across 16 files. Each file map
 
 `tests/vectors/` holds copies. `section-*.json` come from `ethereum/ERCs` `assets/erc-8441/vectors` (CC0). `ml-kem-768-acvp.json` is the subset of NIST ACVP-Server data vendored by the Rust reference's `vectors/tier1`. `retired-suite.json` pins a deterministic late schemeId 3 payment. `stale-meta.json` pins a payment to a rotated-away meta-address. `poisoning.json` pins EIP-7702 code cases for the two delegates from the Ethereum Magicians report. `erc8543-backup.json` copies the ERC-8543 test cases from `ethereum/ERCs` PR 2313 (CC0) and adds this package's scheme 3 outputs for the same seed.
 
+## Post-Quantum Account Facts (reader)
+
+[ERCs PR 2327](https://github.com/ethereum/ERCs/pull/2327) (soli0x) defines `IPostQuantumAccount` and a tracker procedure that labels an account classical, hybrid, upgradeable by others, post-quantum only, or not stated. `readPqAccountFacts(provider, account)` runs that procedure over `eth_getCode` and `eth_call` at one block. An EIP-7702 delegated EOA is always classical (step 1), whatever its delegate returns. `spendingPostQuantum` is true only for `post-quantum-only` on a code hash the caller has reviewed: the ERC requires saying so when the code has not been reviewed. Pure labelling of already-read code and facts is `labelPqAccount`.
+
+Decision 1 of 8.12 (daily learning): our `PrivateReceive7702` delegate in the 7702-receive repo implements the interface honestly (empty scheme, itself as classical and upgrade authority). Stealth receive protects discovery, not spending: one-time addresses are still secp256k1, and the main EOA keeps its ECDSA key. `tests/account-facts.test.ts` replays anvil answers recorded against that delegate and against MockPqAccount variants for every tracker step.
+
 ## Negative vectors and the noble upgrade gate
 
 `tests/wycheproof.test.ts` runs [Wycheproof](https://github.com/C2SP/wycheproof) negative vectors on every `npm test`, following the pattern of [noble-curves PR 264](https://github.com/paulmillr/noble-curves/pull/264): invalid rows go through the same parser and the same options as valid rows, so a check that a new release drops fails a test instead of being hidden by an early length error.

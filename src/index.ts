@@ -106,3 +106,10 @@ export {
   SCHEME_1_META_ADDRESS_LENGTH,
 } from './privacy.ts';
 export type { DiscoveryPrivacy, SchemeChoice } from './privacy.ts';
+export {
+  labelPqAccount,
+  PQ_ACCOUNT_FUNCTIONS,
+  PQ_ACCOUNT_INTERFACE_ID,
+  readPqAccountFacts,
+} from './account-facts.ts';
+export type { PqAccountFacts, PqAccountLabel, PqAccountReport, ReadPqAccountOptions } from './account-facts.ts';
