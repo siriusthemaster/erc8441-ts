@@ -1,16 +1,74 @@
 # erc8441-ts
 
-Independent TypeScript implementation of [ERC-8441](https://eips.ethereum.org/EIPS/eip-8441), ERC-5564 `schemeId` 3: hybrid ML-KEM-768 and secp256k1 stealth addresses. It also has ERC-5564 Announcer and ERC-6538 registry calldata helpers.
+**Check any ERC-8441 post-quantum stealth address implementation against the spec in one command, and use a tested TypeScript one.**
+
+[![CI](https://github.com/siriusthemaster/erc8441-ts/actions/workflows/ci.yml/badge.svg)](https://github.com/siriusthemaster/erc8441-ts/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/erc8441-ts)](https://www.npmjs.com/package/erc8441-ts)
+[![conformance](https://img.shields.io/badge/ERC--8441%20conformance-19%2F19-brightgreen)](conformance/README.md)
+[![implementations](https://img.shields.io/badge/implementations%20passing-5-blue)](#who-passes)
+[![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+Independent TypeScript implementation of [ERC-8441](https://eips.ethereum.org/EIPS/eip-8441), ERC-5564 `schemeId` 3: hybrid ML-KEM-768 and secp256k1 stealth addresses. It also has ERC-5564 Announcer and ERC-6538 registry calldata helpers, and a 19-case conformance suite that runs any scheme 3 implementation, in any language.
 
 This is a standalone package. It shares no code with the Rust reference ([pq-stealth-scheme3-public](https://github.com/namnc/pq-stealth-scheme3-public)) or `kohaku-stealth` in [kohaku-rs](https://github.com/ethereum/kohaku-rs). The tests check that this implementation and those fixtures agree.
 
 No independent security review yet. Spending stays on secp256k1, so a quantum attacker can still spend from a stealth address. The scheme protects the announcement layer only (see the ERC).
 
-Maintained by Sirius, an independent ERC-8441 implementer (not an author of the ERC).
+Maintained by Sirius, an independent ERC-8441 implementer (not an author of the ERC; ERC-8441 is by namnc, Pierre and kassandra.eth).
 
 Dependencies: `@noble/curves`, `@noble/hashes`, `@noble/post-quantum`, and `@scure/bip39` for the 24-word backup. No network calls and no key storage: the host wallet supplies keys and logs.
 
+## Verify your implementation in 60 seconds
+
+Needs Node 22.18 or later (the suite is TypeScript run directly by Node).
+
+```shell
+git clone https://github.com/siriusthemaster/erc8441-ts && cd erc8441-ts
+npm ci
+npm run conformance                    # this package: 19/19 cases pass
+```
+
+Then point it at yours. Write four functions (`keygen`, `send`, `scan`, `stealthKey`, every byte string `0x` hex, see [`conformance/adapter.ts`](conformance/adapter.ts)):
+
+```ts
+// my-adapter.ts
+import type { Erc8441Adapter } from './conformance/adapter.ts';
+import * as mine from 'my-scheme3-lib';
+
+export default {
+  name: 'my wallet 1.0',
+  keygen: (seed) => mine.keygen(seed),                        // Section 2.1, 128-byte seed
+  send: (meta, { esk, m }) => mine.send(meta, { esk, m }),    // fixed randomness
+  scan: (keys, announcement) => mine.isMine(keys, announcement), // false on any skip, never throws
+  stealthKey: (keys, announcement) => mine.oneTimeKey(keys, announcement),
+} satisfies Erc8441Adapter;
+```
+
+```shell
+node conformance/run.ts ./my-adapter.ts                   # TypeScript or JavaScript
+node conformance/run.ts --cmd "./my-binary" --name "mine"  # any language: JSON lines on stdin and stdout
+node conformance/run.ts ./my-adapter.ts --json report.json # machine-readable report
+```
+
+Exit code 0 means every case passes. A failing case names the rule and the vector it comes from (for example `S01 [V3-15]` when a malformed announcement throws instead of being skipped). The 19 cases cover keygen, meta-address validation, end-to-end payments with fixed randomness, and the six kinds of skip; the full list is in [`conformance/README.md`](conformance/README.md).
+
+### Who passes
+
+| Implementation | Language | Result |
+| --- | --- | --- |
+| [namnc/pq-stealth-scheme3-public](https://github.com/namnc/pq-stealth-scheme3-public) (ERC author reference) | Rust | 19/19 |
+| Kohaku stealth package ([ethereum/kohaku](https://github.com/ethereum/kohaku) packages/stealth, open PR) | TypeScript | 19/19 |
+| [Tacit](https://github.com/z0r0z/tacit) dapp/stealth-pq.js | JavaScript | 19/19 |
+| [@ephmoney/stealth-receive](https://www.npmjs.com/package/@ephmoney/stealth-receive) `/pq` | TypeScript | 19/19 |
+| erc8441-ts (this package) | TypeScript | 19/19 |
+
+Ran your implementation? Open an issue with the `--json` report and it goes in this table, pass or fail. A failure report is just as useful: it either finds a bug in your code or an ambiguity in the spec.
+
 ## Quick start
+
+```shell
+npm install erc8441-ts
+```
 
 ```ts
 import {
@@ -136,7 +194,7 @@ Spending is where the cost is. One-time outputs still spend with secp256k1, and 
 
 ## Conformance suite
 
-`conformance/` runs any ERC-8441 scheme 3 implementation, in any language, through 19 cases built from the official Section 2 vectors plus frozen end-to-end payments: `npm run conformance`, or `node conformance/run.ts ./your-adapter.ts`, or `--cmd` for a program that speaks JSON lines. The ERC author's Rust reference, Kohaku's TypeScript package and this package all pass 19/19. See [`conformance/README.md`](conformance/README.md).
+`conformance/` runs any ERC-8441 scheme 3 implementation, in any language, through 19 cases built from the official Section 2 vectors plus frozen end-to-end payments: `npm run conformance`, or `node conformance/run.ts ./your-adapter.ts`, or `--cmd` for a program that speaks JSON lines. The ERC author's Rust reference, Kohaku's TypeScript package, Tacit's dapp/stealth-pq.js, @ephmoney/stealth-receive `/pq` and this package all pass 19/19. See [`conformance/README.md`](conformance/README.md).
 
 ## Tests
 
