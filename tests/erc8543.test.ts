@@ -18,7 +18,7 @@ import {
   deriveRotationSecret,
   deriveStealthMaster,
   encodeRecoveryRegister,
-  ERC8810_REGISTRY,
+  ERC8543_REGISTRY,
   generateBackupSeed,
   generateStealthAddress,
   ML_DSA_44_KEY_TAG,
@@ -38,10 +38,10 @@ import {
   wordsToBackupSeed,
 } from '../src/index.ts';
 
-const V = JSON.parse(readFileSync(new URL('./vectors/erc8810-backup.json', import.meta.url), 'utf8'));
+const V = JSON.parse(readFileSync(new URL('./vectors/erc8543-backup.json', import.meta.url), 'utf8'));
 const E = fromHex(V.seed.E);
 
-describe('ERC-8810 constants and hashes (ERC test cases)', () => {
+describe('ERC-8543 constants and hashes (ERC test cases)', () => {
   it('tags and the type hash', () => {
     expect(ROTATION_TAG).toBe(V.constants.ROTATION_TAG);
     expect(SEAL_TAG).toBe(V.constants.SEAL_TAG);
@@ -100,7 +100,7 @@ describe('ERC-8810 constants and hashes (ERC test cases)', () => {
   });
 });
 
-describe('ERC-8810 key and secret from the 24 words (ERC seed vector)', () => {
+describe('ERC-8543 key and secret from the 24 words (ERC seed vector)', () => {
   it('words <-> E', () => {
     expect(backupSeedToWords(E)).toBe(V.seed.words);
     expect(toHex(wordsToBackupSeed(V.seed.words))).toBe(V.seed.E);
@@ -144,7 +144,7 @@ describe('ERC-8810 key and secret from the 24 words (ERC seed vector)', () => {
     const s = deriveRotationSecret(E, 1, V.seed.account, 1);
 
     expect(toHex(s)).toBe(V.nextEpoch.secret);
-    expect(rotationHash(1, ERC8810_REGISTRY, V.seed.account, s)).toBe(V.nextEpoch.rotationHash);
+    expect(rotationHash(1, ERC8543_REGISTRY, V.seed.account, s)).toBe(V.nextEpoch.rotationHash);
     expect(V.nextEpoch.secret).not.toBe(V.seed.secret);
   });
 
@@ -226,5 +226,99 @@ describe('one backup, two uses: scheme 3 keys from the same seed', () => {
     expect(a.recovery.commitment).toBe(b.recovery.commitment);
     expect(bytesEqual(a.stealth.metaAddress, b.stealth.metaAddress)).toBe(true);
     expect(toHex(a.recovery.secret)).not.toBe(toHex(b.recovery.secret));
+  });
+});
+
+describe('ERC-8543 rename: deprecated ERC-8810 names', () => {
+  it('old names stay as aliases with the same values', async () => {
+    const m = await import('../src/index.ts');
+
+    expect(m.ERC8810_REGISTRY).toBe(m.ERC8543_REGISTRY);
+    expect(m.ERC8810_CODE_HASH).toBe(m.ERC8543_CODE_HASH);
+    expect(m.ERC8543_REGISTRY).toBe(V.seed.registry);
+  });
+
+  it('the stealth master label keeps its 0.2.0 bytes, so existing backups restore the same keys', async () => {
+    const m = await import('../src/index.ts');
+
+    expect(m.STEALTH_MASTER_LABEL).toBe('erc8441-ts/erc-8810-backup/erc-8441-scheme-3-master/v1');
+    expect(toHex(deriveBackup(E, V.seed.account).stealth.master)).toBe(V.stealth.master);
+  });
+});
+
+describe('ERC-8543 entry reading (entryOf, storage layout, wallet checks)', async () => {
+  const m = await import('../src/index.ts');
+  const recovery = deriveRecoveryKey(E, V.seed.account);
+  const word = (v: bigint): string => v.toString(16).padStart(64, '0');
+  const entryWords = (e: { registeredAt: bigint; updatedAt: bigint; nonce: bigint; alg: bigint; keyAuthorized: bigint; contestedAt: bigint }): string =>
+    '0x' +
+    recovery.commitment.slice(2) +
+    V.seed.rotationHash.slice(2) +
+    [e.registeredAt, e.updatedAt, e.nonce, e.alg, e.keyAuthorized, e.contestedAt].map(word).join('');
+
+  it('entryOf calldata', () => {
+    const data = m.encodeEntryOf(V.seed.account);
+
+    expect(data.slice(0, 10)).toBe(toHex(keccak_256(new TextEncoder().encode('entryOf(address)')).slice(0, 4)));
+    expect(data.length).toBe(2 + 2 * 36);
+    expect(data.toLowerCase().endsWith(V.seed.account.slice(2).toLowerCase())).toBe(true);
+  });
+
+  it('decodes entryOf and refuses non-canonical words', () => {
+    const e = m.decodeEntryOf(entryWords({ registeredAt: 1_765_000_000n, updatedAt: 1_765_000_000n, nonce: 0n, alg: 0xd1n, keyAuthorized: 1n, contestedAt: 0n }));
+
+    expect(e).toEqual({
+      commitment: recovery.commitment,
+      rotationHash: V.seed.rotationHash,
+      registeredAt: 1_765_000_000n,
+      updatedAt: 1_765_000_000n,
+      nonce: 0,
+      alg: 0xd1,
+      keyAuthorized: true,
+      contestedAt: 0n,
+    });
+    expect(() => m.decodeEntryOf(entryWords({ registeredAt: 1n, updatedAt: 1n, nonce: 0n, alg: 0x1d1n, keyAuthorized: 1n, contestedAt: 0n }))).toThrow(StealthError);
+    expect(() => m.decodeEntryOf(entryWords({ registeredAt: 1n, updatedAt: 1n, nonce: 0n, alg: 0xd1n, keyAuthorized: 2n, contestedAt: 0n }))).toThrow(StealthError);
+    expect(() => m.decodeEntryOf('0x' + '00'.repeat(32 * 7))).toThrow(StealthError);
+  });
+
+  it('storage slot and bit packing match the ERC layout', () => {
+    const slot = m.entryStorageSlot(V.seed.account);
+    const padded = new Uint8Array(64);
+
+    padded.set(fromHex(V.seed.account), 12);
+    expect(slot).toBe(toHex(keccak_256(padded)));
+
+    const packed =
+      (1_765_000_123n) | (1_765_100_000n << 64n) | (3n << 128n) | (0xd1n << 160n) | (1n << 168n) | (1_765_200_000n << 176n);
+    const e = m.decodeEntryStorage(recovery.commitment, V.seed.rotationHash, '0x' + word(packed));
+
+    expect(e.registeredAt).toBe(1_765_000_123n);
+    expect(e.updatedAt).toBe(1_765_100_000n);
+    expect(e.nonce).toBe(3);
+    expect(e.alg).toBe(0xd1);
+    expect(e.keyAuthorized).toBe(true);
+    expect(e.contestedAt).toBe(1_765_200_000n);
+  });
+
+  it('checkRecoveryEntry: own key, delegate-written, contested, other key, cutoff', () => {
+    const base = m.decodeEntryOf(entryWords({ registeredAt: 100n, updatedAt: 100n, nonce: 0n, alg: 0xd1n, keyAuthorized: 1n, contestedAt: 0n }));
+    const ok = m.checkRecoveryEntry(base, { alg: 0xd1, publicKey: recovery.publicKey }, 100);
+
+    expect(ok).toMatchObject({ registered: true, matchesKey: true, keyAuthorized: true, contested: false, beforeCutoff: true, warnings: [] });
+    expect(m.checkRecoveryEntry(base, { alg: 0xd1, commitment: recovery.commitment }, 99).beforeCutoff).toBe(false);
+
+    const byCode = m.checkRecoveryEntry({ ...base, keyAuthorized: false, contestedAt: 200n }, { alg: 0xd1, publicKey: recovery.publicKey });
+
+    expect(byCode.warnings).toHaveLength(2);
+    expect(byCode.contested).toBe(true);
+
+    const other = m.checkRecoveryEntry({ ...base, commitment: V.hashes.commitment }, { alg: 0xd1, publicKey: recovery.publicKey });
+
+    expect(other.matchesKey).toBe(false);
+
+    const empty = m.checkRecoveryEntry({ ...base, registeredAt: 0n, updatedAt: 0n }, { alg: 0xd1, publicKey: recovery.publicKey });
+
+    expect(empty).toMatchObject({ registered: false, matchesKey: false });
   });
 });

@@ -1,5 +1,5 @@
 {
-  "description": "ERC-8810 test cases (ethereum/ERCs PR 2313, commit 924af758, CC0) plus the erc8441-ts scheme 3 keys from the same seed. The \"seed\" block is reproduced byte for byte from the ERC; \"stealth\" is this package's convention and pins it.",
+  "description": "ERC-8543 (renumbered from ERC-8810) test cases (ethereum/ERCs PR 2313, commit af759c05, CC0) plus the erc8441-ts scheme 3 keys from the same seed. The \"seed\" and \"phrase\" blocks are reproduced byte for byte from the ERC; \"stealth\" is this package's convention and pins it.",
   "source": "https://github.com/ethereum/ERCs/pull/2313",
   "constants": {
     "ROTATION_TAG": "0x5b9acc0dcd36a62b367ebaad5855bca5dce6feecca208aaa41d631d79ccdd0ef",
@@ -62,5 +62,14 @@
     "spendingPublicKey": "0x03c253a74b58e19e3f61d68160ae9625dea8f842775f5eea1b2f536fc5286e0678",
     "viewingPublicKey": "0x021ee5ee1351331250104ee4dcae23bc309b240062092ef555e88298f1a3cdb730",
     "encapsulationKeySha256": "0x19135ba1312f7656716c58e88e5dfd67d500b72e65646dcb10d5543c0848bac7"
+  },
+  "phrase": {
+    "source": "ERC-8543 Test Cases, E from a BIP-39 phrase by ERC-8499",
+    "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art",
+    "passphrase": "",
+    "account": 0,
+    "label": "PQRecoveryRegistry/E/v1",
+    "E": "0x0ae173a017dd593faf18459dab3760d621fc287d88d613b5aaf6b10130bec678",
+    "exampleAppGas": "0x4a50286a3a17be26017002484f0e99f10b6a19bc6202fbc3f079760fd9b1c000"
   }
 }
