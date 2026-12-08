@@ -3,6 +3,7 @@
 ## Unreleased
 
 Added
+- `conformance/`: ERC-8441 scheme 3 conformance suite, 19 cases from the official Section 2 vectors plus frozen payments, a runner for TypeScript adapters and for any language over JSON lines on stdio, and a Rust adapter for the ERC author's reference. erc8441-ts, the Rust reference, Kohaku's TypeScript package and @ephmoney/stealth-receive `/pq` pass 19/19. `npm run conformance`.
 - LeanSPHINCS spend gas estimates from qu0b's 7 December 2026 comment on ethereum/pm#2328 (unaggregated 4,660 B ~ 322k and 7,740 B ~ 520k calldata floor gas), kept apart from measured ERC-8441 receipts. The comment does not state 5.7 kB or 144-bit security; those are not used. Recomputed Glamsterdam payment and four-step totals in `src/estimates.ts` and `tests/estimates.test.ts`.
 
 ## 0.2.0 (7 December 2026)
