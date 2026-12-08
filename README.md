@@ -130,6 +130,23 @@ No network and no secrets. The suite is 192 tests across 16 files. Each file map
 
 `tests/vectors/` holds copies. `section-*.json` come from `ethereum/ERCs` `assets/erc-8441/vectors` (CC0). `ml-kem-768-acvp.json` is the subset of NIST ACVP-Server data vendored by the Rust reference's `vectors/tier1`. `retired-suite.json` pins a deterministic late schemeId 3 payment. `stale-meta.json` pins a payment to a rotated-away meta-address. `poisoning.json` pins EIP-7702 code cases for the two delegates from the Ethereum Magicians report. `erc8543-backup.json` copies the ERC-8543 test cases from `ethereum/ERCs` PR 2313 (CC0) and adds this package's scheme 3 outputs for the same seed.
 
+## Negative vectors and the noble upgrade gate
+
+`tests/wycheproof.test.ts` runs [Wycheproof](https://github.com/C2SP/wycheproof) negative vectors on every `npm test`, following the pattern of [noble-curves PR 264](https://github.com/paulmillr/noble-curves/pull/264): invalid rows go through the same parser and the same options as valid rows, so a check that a new release drops fails a test instead of being hidden by an early length error.
+
+- ECDSA secp256k1 SHA-256 with DER signatures, all 476 rows, through `@noble/curves` with `format: 'der'` and `lowS: false` on every branch. A canary checks that a valid signature with one appended byte is refused by the DER parser, not by the signature check.
+- ML-KEM-768 through this package's `ML_KEM_768` backend: decapsulation keys and ciphertexts that are too short or too long (our own checks must throw `StealthError` before the backend sees them), unreduced and wrong-length encapsulation keys, and the implicit-rejection and malleable-ciphertext rows, which must return Wycheproof's exact `K`.
+
+The vectors are filtered copies (every invalid and flagged row, up to 24 plain valid rows per group) made by `scripts/vendor-wycheproof.py` from a pinned C2SP/wycheproof commit, recorded in each file's `vendored.from`.
+
+**Before any bump of `@noble/post-quantum`** (or `@noble/curves`, `@noble/hashes`), run:
+
+```sh
+npm run gate:noble
+```
+
+It runs the NIST ACVP ML-KEM-768 KATs (`tests/kem.test.ts`), the Wycheproof negative vectors, the ERC-8441 key and sender vectors, and then `scripts/noble-gate-bench.ts`. The benchmark times ML-KEM-768 keygen, encapsulate and decapsulate relative to a dependency-free JavaScript workload in the same process, so it compares across machines, and fails if any ratio is more than 2.5 times its baseline in `bench/noble-gate-baseline.json` (`NOBLE_GATE_FACTOR` changes the bound). CI runs the gate on every pull request, so a Dependabot bump cannot merge without it. After a bump has been reviewed and passes, `npm run gate:noble:baseline` records the new baseline in the same commit.
+
 ## KEM agility
 
 The KEM sits behind a small interface, so ML-KEM-768 is one backend, not a hard-coded primitive.

@@ -33,6 +33,9 @@
   },
   "scripts": {
     "test": "vitest run",
+    "test:wycheproof": "vitest run tests/wycheproof.test.ts",
+    "gate:noble": "vitest run tests/kem.test.ts tests/wycheproof.test.ts tests/keys.test.ts tests/sender.test.ts && node scripts/noble-gate-bench.ts",
+    "gate:noble:baseline": "node scripts/noble-gate-bench.ts --update",
     "bench": "node bench/run.ts 7 bench/results.json",
     "build": "tsc",
     "typecheck": "tsc --noEmit --pretty false",

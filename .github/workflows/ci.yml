@@ -31,3 +31,9 @@ jobs:
 
       - name: Test
         run: npm test
+
+      # Runs on every PR, so a Dependabot or manual bump of @noble/post-quantum, @noble/curves or
+      # @noble/hashes must pass the ML-KEM-768 KATs, the Wycheproof negative vectors (ECDSA DER and
+      # invalid ML-KEM keys and ciphertexts) and the relative benchmark before it can merge.
+      - name: Noble upgrade gate
+        run: npm run gate:noble

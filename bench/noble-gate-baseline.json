@@ -1,0 +1,14 @@
+{
+  "noblePostQuantum": "0.5.4",
+  "measuredMs": {
+    "reference": 0.09899281666666666,
+    "keygen": 0.4066028,
+    "encapsulate": 0.5149573666666667,
+    "decapsulate": 0.6050268333333333
+  },
+  "ratios": {
+    "keygen": 4.107397018201152,
+    "encapsulate": 5.201967011411098,
+    "decapsulate": 6.111825622364181
+  }
+}
