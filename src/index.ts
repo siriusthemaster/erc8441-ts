@@ -108,6 +108,7 @@ export {
 export type { DiscoveryPrivacy, SchemeChoice } from './privacy.ts';
 export {
   labelPqAccount,
+  parseDelegationIndicator,
   PQ_ACCOUNT_FUNCTIONS,
   PQ_ACCOUNT_INTERFACE_ID,
   readPqAccountFacts,

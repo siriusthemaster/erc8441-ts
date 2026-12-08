@@ -3,7 +3,7 @@ import { keccak_256 } from '@noble/hashes/sha3.js';
 import { bytesToBigInt, fromHex, toHex, utf8ToBytes, type Hex } from './bytes.ts';
 import { checksumAddress } from './curve.ts';
 import { StealthError } from './errors.ts';
-import { parseDelegation, type Eip1193Like } from './poisoning.ts';
+import type { Eip1193Like } from './poisoning.ts';
 
 /**
  * Reader side of the Post-Quantum Account Facts ERC (ethereum/ERCs PR 2327, draft by soli0x): does
@@ -48,8 +48,18 @@ export type PqAccountReport = {
   step: 1 | 2 | 3 | 4 | 5 | 6;
   /** One line a wallet or explorer can show. */
   reason: string;
-  /** `0xef0100 || delegate`: the EIP-7702 delegate, or null. */
+  /** The delegate from `0xef0100 || delegate` (EIP-7702) or `0xef0101 || delegate` (EIP-7851), or null. */
   delegate: Hex | null;
+  /** The 3-byte delegation prefix in the raw code: `0xef0100` (ECDSA enabled), `0xef0101` (ECDSA disabled), or null. */
+  delegationPrefix: '0xef0100' | '0xef0101' | null;
+  /** EIP-7851: the raw code is `0xef0101 || delegate`, so the EOA key can no longer send transactions or sign 7702 authorizations. */
+  ecdsaDisabled: boolean;
+  /**
+   * ECDSA is disabled at the protocol level but `ecRecover` still returns the address, so contracts that check
+   * signatures themselves (ERC-2612 `permit`, ERC-1271 code that recovers against the account) still accept the old
+   * key. False once EIP-8151 is active (pass `ecrecoverRestricted`).
+   */
+  residualEcrecover: boolean;
   /** The account has no code at all: a plain EOA. */
   plainEoa: boolean;
   /** keccak256 of the runtime code (of the delegate for a 7702 account). */
@@ -69,7 +79,36 @@ export type ReadPqAccountOptions = {
   block?: string;
   /** keccak256 code hashes of implementations the caller has reviewed. */
   reviewedCodeHashes?: readonly string[];
+  /** EIP-8151 is active at `block`: `ecRecover` returns nothing for an address whose code is not empty or `0xef0100 || delegate`. */
+  ecrecoverRestricted?: boolean;
 };
+
+const ECDSA_ENABLED_PREFIX = '0xef0100';
+const ECDSA_DISABLED_PREFIX = '0xef0101';
+
+/**
+ * Reads a 23-byte delegation indicator from raw code: `0xef0100 || delegate` (EIP-7702, ECDSA enabled) or
+ * `0xef0101 || delegate` (EIP-7851, ECDSA disabled). Anything else, including empty code, is not a delegation.
+ */
+export function parseDelegationIndicator(code: string | null | undefined): { prefix: '0xef0100' | '0xef0101'; delegate: Hex } | null {
+  if (typeof code !== 'string') {
+    return null;
+  }
+
+  const hex = code.toLowerCase();
+
+  if (hex.length !== 2 + 46 || !/^0x[0-9a-f]+$/u.test(hex)) {
+    return null;
+  }
+
+  const prefix = hex.slice(0, 8);
+
+  if (prefix !== ECDSA_ENABLED_PREFIX && prefix !== ECDSA_DISABLED_PREFIX) {
+    return null;
+  }
+
+  return { prefix, delegate: `0x${hex.slice(8)}` as Hex };
+}
 
 // ------------------------------------------------------------------ ABI decoding
 
@@ -130,30 +169,46 @@ export function labelPqAccount(
   account: string,
   code: string,
   facts: PqAccountFacts | null,
-  options: { block?: string; codeHash?: Hex | null; reviewed?: boolean } = {},
+  options: { block?: string; codeHash?: Hex | null; reviewed?: boolean; ecrecoverRestricted?: boolean } = {},
 ): PqAccountReport {
   const accountHex = checksumAddress(fromHex(account));
-  const delegate = parseDelegation(code);
+  const indicator = parseDelegationIndicator(code);
+  const ecdsaDisabled = indicator?.prefix === ECDSA_DISABLED_PREFIX;
+  const residualEcrecover = ecdsaDisabled && !(options.ecrecoverRestricted ?? false);
   const plainEoa = code === '0x' || code === '';
   const base = {
     account: accountHex,
     block: options.block ?? 'latest',
-    delegate: delegate === null ? null : checksumAddress(fromHex(delegate)),
+    delegate: indicator === null ? null : checksumAddress(fromHex(indicator.delegate)),
+    delegationPrefix: indicator?.prefix ?? null,
+    ecdsaDisabled,
+    residualEcrecover,
     plainEoa,
     codeHash: options.codeHash ?? null,
     reviewed: options.reviewed ?? false,
     facts,
   };
-  const done = (label: PqAccountLabel, step: PqAccountReport['step'], reason: string, breaking: Hex[] = []): PqAccountReport => ({
-    ...base,
-    label,
-    step,
-    reason: label === 'post-quantum-only' && !base.reviewed ? `${reason} (claims of unreviewed code, not verified)` : reason,
-    breakingAddresses: breaking,
-    spendingPostQuantum: label === 'post-quantum-only' && base.reviewed,
-  });
+  const done = (label: PqAccountLabel, step: PqAccountReport['step'], reason: string, breaking: Hex[] = []): PqAccountReport => {
+    let shown = label === 'post-quantum-only' && !base.reviewed ? `${reason} (claims of unreviewed code, not verified)` : reason;
 
-  if (delegate !== null) {
+    if (label === 'post-quantum-only' && residualEcrecover) {
+      shown += '; the old key still passes ecRecover in contracts that check signatures themselves (permit) until EIP-8151';
+    }
+
+    return {
+      ...base,
+      label,
+      step,
+      reason: shown,
+      breakingAddresses: breaking,
+      spendingPostQuantum: label === 'post-quantum-only' && base.reviewed && !residualEcrecover,
+    };
+  };
+
+  // Step 1 reads the raw code, never the delegate's answers. 0xef0100: the EOA key can still send or re-delegate.
+  // 0xef0101 (EIP-7851): that key is disabled for transactions and authorizations, so the label comes from the
+  // facts the delegate states for the account, like any other code.
+  if (indicator !== null && !ecdsaDisabled) {
     return done('classical', 1, 'EIP-7702 delegated EOA: its secp256k1 key can always send directly or re-delegate', [accountHex]);
   }
 
@@ -184,17 +239,18 @@ export function labelPqAccount(
 
 /**
  * Reads code, ERC-165 and the six facts at one block over an EIP-1193 provider, then labels the
- * account. For a 7702 account the facts are read from the account (they run as its delegate) and
- * reported, but step 1 decides the label from the code alone, as the ERC requires.
+ * account. For a 7702 account (`0xef0100`) the facts are read from the account (they run as its delegate) and
+ * reported, but step 1 decides the label from the code alone, as the ERC requires. For an EIP-7851 account
+ * (`0xef0101`, ECDSA disabled) the same facts decide the label.
  */
 export async function readPqAccountFacts(provider: Eip1193Like, account: string, options: ReadPqAccountOptions = {}): Promise<PqAccountReport> {
   const block = options.block ?? 'latest';
   const code = String((await provider.request({ method: 'eth_getCode', params: [account, block] })) ?? '0x').toLowerCase();
-  const delegate = parseDelegation(code);
+  const indicator = parseDelegationIndicator(code);
   let implCode = code;
 
-  if (delegate !== null) {
-    implCode = String((await provider.request({ method: 'eth_getCode', params: [delegate, block] })) ?? '0x').toLowerCase();
+  if (indicator !== null) {
+    implCode = String((await provider.request({ method: 'eth_getCode', params: [indicator.delegate, block] })) ?? '0x').toLowerCase();
   }
 
   const codeHash = implCode === '0x' ? null : toHex(keccak_256(fromHex(implCode)));
@@ -235,5 +291,5 @@ export async function readPqAccountFacts(provider: Eip1193Like, account: string,
     }
   }
 
-  return labelPqAccount(account, code, facts, { block, codeHash, reviewed });
+  return labelPqAccount(account, code, facts, { block, codeHash, reviewed, ecrecoverRestricted: options.ecrecoverRestricted ?? false });
 }

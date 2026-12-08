@@ -3,7 +3,7 @@ import { keccak_256 } from '@noble/hashes/sha3.js';
 import { describe, expect, it } from 'vitest';
 
 import { fromHex, toHex, utf8ToBytes } from '../src/bytes.ts';
-import { labelPqAccount, PQ_ACCOUNT_FUNCTIONS, PQ_ACCOUNT_INTERFACE_ID, readPqAccountFacts, type PqAccountFacts } from '../src/index.ts';
+import { labelPqAccount, parseDelegationIndicator, PQ_ACCOUNT_FUNCTIONS, PQ_ACCOUNT_INTERFACE_ID, readPqAccountFacts, type PqAccountFacts } from '../src/index.ts';
 
 const V = JSON.parse(readFileSync(new URL('./vectors/account-facts-anvil.json', import.meta.url), 'utf8'));
 const replay = {
@@ -96,5 +96,55 @@ describe('Post-Quantum Account Facts reader (ERCs PR 2327)', () => {
 
     expect((await readPqAccountFacts(broken, V.accounts.pqOnly)).label).toBe('not-stated');
     expect(fromHex(PQ_ACCOUNT_INTERFACE_ID)).toHaveLength(4);
+  });
+
+  describe('EIP-7851 ECDSA-disabled delegation (0xef0101, spec 2531ce09)', () => {
+    const account = '0xe05fcC23807536bEe418f142D19fa0d21BB0cfF7';
+    const delegate = '11'.repeat(20);
+    const pq: PqAccountFacts = { pqScheme: 'ML-DSA-44', pqKeyCommitment: toHex(new Uint8Array(32)), pqKeyIndex: 0n, classicalAuthorities: [], classicalCosigners: [], upgradeAuthorities: [account] };
+
+    it('parses both delegation prefixes and nothing else', () => {
+      expect(parseDelegationIndicator('0xef0100' + delegate)).toEqual({ prefix: '0xef0100', delegate: '0x' + delegate });
+      expect(parseDelegationIndicator('0xEF0101' + delegate.toUpperCase())).toEqual({ prefix: '0xef0101', delegate: '0x' + delegate });
+      for (const bad of ['0x', '0xef0102' + delegate, '0xef0101' + delegate + '00', '0xef0101' + delegate.slice(2), '0x6000', null]) {
+        expect(parseDelegationIndicator(bad)).toBeNull();
+      }
+    });
+
+    it('step 1 does not fire: the label comes from the stated facts, run as the delegate', () => {
+      const r = labelPqAccount(account, '0xef0101' + delegate, pq, { reviewed: true, ecrecoverRestricted: true });
+
+      expect(r.ecdsaDisabled).toBe(true);
+      expect(r.delegationPrefix).toBe('0xef0101');
+      expect(r.delegate?.toLowerCase()).toBe('0x' + delegate);
+      expect(r.label).toBe('post-quantum-only');
+      expect(r.step).toBe(6);
+      expect(r.residualEcrecover).toBe(false);
+      expect(r.spendingPostQuantum).toBe(true);
+    });
+
+    it('without EIP-8151 the old key still passes ecRecover, so spending is not counted as post-quantum', () => {
+      const r = labelPqAccount(account, '0xef0101' + delegate, pq, { reviewed: true });
+
+      expect(r.label).toBe('post-quantum-only');
+      expect(r.residualEcrecover).toBe(true);
+      expect(r.spendingPostQuantum).toBe(false);
+      expect(r.reason).toMatch(/EIP-8151/);
+    });
+
+    it('a delegate that still names a classical key or another upgrader is labeled by it', () => {
+      expect(labelPqAccount(account, '0xef0101' + delegate, { ...pq, classicalAuthorities: ['0x' + '22'.repeat(20) as `0x${string}`] }).label).toBe('classical');
+      expect(labelPqAccount(account, '0xef0101' + delegate, { ...pq, upgradeAuthorities: ['0x' + '33'.repeat(20) as `0x${string}`] }).label).toBe('upgradeable-by-others');
+      expect(labelPqAccount(account, '0xef0101' + delegate, null).label).toBe('not-stated');
+    });
+
+    it('0xef0100 stays classical at step 1 and reports ECDSA enabled', () => {
+      const r = labelPqAccount(account, '0xef0100' + delegate, pq, { reviewed: true, ecrecoverRestricted: true });
+
+      expect(r.label).toBe('classical');
+      expect(r.step).toBe(1);
+      expect(r.ecdsaDisabled).toBe(false);
+      expect(r.delegationPrefix).toBe('0xef0100');
+    });
   });
 });
