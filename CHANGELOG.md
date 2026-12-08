@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+Added
+- `conformance/`: ERC-8441 scheme 3 conformance suite, 19 cases from the official Section 2 vectors plus frozen payments, a runner for TypeScript adapters and for any language over JSON lines on stdio, and a Rust adapter for the ERC author's reference. erc8441-ts, the Rust reference, Kohaku's TypeScript package and @ephmoney/stealth-receive `/pq` pass 19/19. `npm run conformance`.
+
 Changed
 - ERC-8810 is now ERC-8543 (renumbered by z0r0z in ethereum/ERCs PR 2313). Module `src/erc8543.ts`, `ERC8543_REGISTRY`, `ERC8543_CODE_HASH`, vectors `erc8543-backup.json`, script `check-erc8543-mainnet.ts`. Constants and hashes checked against the PR text at commit af759c05: unchanged. `ERC8810_REGISTRY` and `ERC8810_CODE_HASH` stay as deprecated aliases. `STEALTH_MASTER_LABEL` keeps its bytes so 0.2.0 backups restore the same stealth keys.
 

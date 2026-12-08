@@ -99,6 +99,10 @@ The initial list has the two delegates from the [Ethereum Magicians report](http
 
 Scanning one `schemeId` 3 announcement costs one ECDH and one ML-KEM-768 decapsulation, with no cheaper prefilter. Cache the scanner and reuse it.
 
+## Conformance suite
+
+`conformance/` runs any ERC-8441 scheme 3 implementation, in any language, through 19 cases built from the official Section 2 vectors plus frozen end-to-end payments: `npm run conformance`, or `node conformance/run.ts ./your-adapter.ts`, or `--cmd` for a program that speaks JSON lines. The ERC author's Rust reference, Kohaku's TypeScript package and this package all pass 19/19. See [`conformance/README.md`](conformance/README.md).
+
 ## Tests
 
 ```shell

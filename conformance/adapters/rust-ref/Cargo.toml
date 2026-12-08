@@ -1,0 +1,19 @@
+# stdio adapter for the conformance runner over the ERC author's Rust reference
+# (namnc/pq-stealth-scheme3-public, crates/per-payment SchemeId3), pinned by commit.
+#   node conformance/run.ts --cmd "cargo run -q --release --manifest-path conformance/adapters/rust-ref/Cargo.toml"
+[package]
+name = "erc8441-conformance-rust-ref"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+pqsa-core = { git = "https://github.com/namnc/pq-stealth-scheme3-public", rev = "9e053212d275b217c1a59b24ae7c21f05d7b39aa" }
+pqsa-per-payment = { git = "https://github.com/namnc/pq-stealth-scheme3-public", rev = "9e053212d275b217c1a59b24ae7c21f05d7b39aa" }
+pqsa-ec = { git = "https://github.com/namnc/pq-stealth-scheme3-public", rev = "9e053212d275b217c1a59b24ae7c21f05d7b39aa" }
+pqsa-kem = { git = "https://github.com/namnc/pq-stealth-scheme3-public", rev = "9e053212d275b217c1a59b24ae7c21f05d7b39aa" }
+serde_json = "1"
+hex = "0.4"
+zeroize = "1"
+
+[workspace]
