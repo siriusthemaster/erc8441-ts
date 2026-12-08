@@ -5,9 +5,10 @@ import { entropyToMnemonic, mnemonicToEntropy, validateMnemonic } from '@scure/b
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 
 import { addressBytes20 } from './abi.ts';
-import { assertLength, bigIntToBytes, bytesEqual, concatBytes, fromHex, toHex, utf8ToBytes, type Hex } from './bytes.ts';
+import { assertLength, bigIntToBytes, bytesEqual, bytesToBigInt, concatBytes, fromHex, toHex, utf8ToBytes, type Hex } from './bytes.ts';
 import { checksumAddress } from './curve.ts';
 import { deriveKeys } from './derive.ts';
+import { erc8499AppSecret, erc8499Root } from './erc8499.ts';
 import { StealthError } from './errors.ts';
 import type { KeyGenOutput } from './keys.ts';
 import { SCHEME_3, type HybridSuite } from './suite.ts';
@@ -15,8 +16,8 @@ import { SCHEME_3, type HybridSuite } from './suite.ts';
 /**
  * One backup for two things: a 32-byte seed `E` (24 BIP-39 words) that restores both
  *
- * 1. the ERC-8810 post-quantum recovery entry (ML-DSA-44 key, commitment, rotation secrets), derived
- *    exactly as ERC-8810 recommends, so any other ERC-8810 wallet gets the same key from the same
+ * 1. the ERC-8543 post-quantum recovery entry (ML-DSA-44 key, commitment, rotation secrets), derived
+ *    exactly as ERC-8543 recommends, so any other ERC-8543 wallet gets the same key from the same
  *    words, and
  * 2. the ERC-8441 scheme 3 stealth keys (ML-KEM-768 + secp256k1), through a separate,
  *    domain-separated master fed to {@link deriveKeys}.
@@ -25,11 +26,17 @@ import { SCHEME_3, type HybridSuite } from './suite.ts';
  * word is a different tag hash. Part 2 is this package's convention, not part of either ERC.
  */
 
-/** ERC-8810 registry, the same address on Ethereum, Base, Arbitrum One and OP Mainnet. */
-export const ERC8810_REGISTRY = '0x0000000000002128fD14004c9f5EA831e93f2022';
-/** Runtime code hash ERC-8810 gives for every chain. Check it before trusting the registry on a chain. */
-export const ERC8810_CODE_HASH = '0x7f1f76240688d5064125d2a3601cd0e23e1296ca2703394140729d6929bbc59d';
-/** EIP-7932 algorithm type of ML-DSA-44 (FIPS 204), assigned by EIP-8051 and listed in ERC-8810. */
+/** ERC-8543 registry, the same address on Ethereum, Base, Arbitrum One and OP Mainnet. */
+export const ERC8543_REGISTRY = '0x0000000000002128fD14004c9f5EA831e93f2022';
+/** Runtime code hash ERC-8543 gives for every chain. Check it before trusting the registry on a chain. */
+export const ERC8543_CODE_HASH = '0x7f1f76240688d5064125d2a3601cd0e23e1296ca2703394140729d6929bbc59d';
+/** @deprecated ERC-8810 was renumbered to ERC-8543 (ethereum/ERCs PR 2313). Use {@link ERC8543_REGISTRY}. */
+export const ERC8810_REGISTRY: typeof ERC8543_REGISTRY = ERC8543_REGISTRY;
+/** @deprecated ERC-8810 was renumbered to ERC-8543 (ethereum/ERCs PR 2313). Use {@link ERC8543_CODE_HASH}. */
+export const ERC8810_CODE_HASH: typeof ERC8543_CODE_HASH = ERC8543_CODE_HASH;
+/** Label ERC-8543 gives for taking `E` from an existing BIP-39 phrase through ERC-8499. */
+export const ERC8543_E_LABEL = 'PQRecoveryRegistry/E/v1';
+/** EIP-7932 algorithm type of ML-DSA-44 (FIPS 204), assigned by EIP-8051 and listed in ERC-8543. */
 export const ALG_ML_DSA_44 = 0xd1;
 /** ML-DSA-44 public key length (FIPS 204 encoding, not the expanded verifier form). */
 export const ML_DSA_44_PUBLIC_KEY_LENGTH = 1312;
@@ -47,13 +54,17 @@ export const SECRET_TAG: Hex = toHex(tag('PQRecoveryRegistry/secret/v1'));
 export const ROTATION_TAG: Hex = toHex(tag('PQRecoveryRegistry/rotation/v1'));
 /** `keccak256("PQRecoveryRegistry/seal/v1")` */
 export const SEAL_TAG: Hex = toHex(tag('PQRecoveryRegistry/seal/v1'));
-/** Not from ERC-8810. Tag of the ERC-8441 scheme 3 master derived from the same seed. */
+/** Not from ERC-8543. Tag of the ERC-8441 scheme 3 master derived from the same seed. */
+/**
+ * Kept byte for byte from 0.2.0, when the ERC was tracked as ERC-8810. Changing it would change every
+ * stealth key restored from an existing backup, so the old number stays inside this one string.
+ */
 export const STEALTH_MASTER_LABEL = 'erc8441-ts/erc-8810-backup/erc-8441-scheme-3-master/v1';
 export const STEALTH_MASTER_TAG: Hex = toHex(tag(STEALTH_MASTER_LABEL));
 
 const REGISTER_TYPE = 'Register(address account,uint8 alg,bytes32 commitment,bytes32 rotationHash,uint256 deadline)';
 const DOMAIN_TYPE = 'EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)';
-/** EIP-712 `REGISTER_TYPEHASH` of ERC-8810. */
+/** EIP-712 `REGISTER_TYPEHASH` of ERC-8543. */
 export const REGISTER_TYPEHASH: Hex = toHex(tag(REGISTER_TYPE));
 
 type Bytes32Like = Uint8Array | Hex;
@@ -120,7 +131,27 @@ export function wordsToBackupSeed(words: string): Uint8Array {
   return seed;
 }
 
-// ------------------------------------------------------------------ ERC-8810 values
+/**
+ * `E` from a phrase the wallet already has, as ERC-8543 recommends: the ERC-8499 application secret
+ * for account `0` under the label `PQRecoveryRegistry/E/v1`. The same words then restore the
+ * account, its committed key and its rotation secrets in any ERC-8543 wallet, with no second backup.
+ * Hash functions only (PBKDF2, HKDF-SHA512); nothing passes through BIP-32. Secret.
+ */
+export function backupSeedFromPhrase(phrase: string, passphrase = ''): Uint8Array {
+  const root = erc8499Root(phrase, passphrase);
+
+  try {
+    const seed = erc8499AppSecret(root, ERC8543_E_LABEL, 0, BACKUP_SEED_LENGTH);
+
+    assertSeed(seed);
+
+    return seed;
+  } finally {
+    root.fill(0);
+  }
+}
+
+// ------------------------------------------------------------------ ERC-8543 values
 
 /** `keccak256(abi.encodePacked(uint8 alg, pk))`. Same as the registry's `commitmentOf(alg, pk)`. */
 export function recoveryCommitment(alg: number, publicKey: Uint8Array): Hex {
@@ -134,9 +165,9 @@ export function recoveryCommitment(alg: number, publicKey: Uint8Array): Hex {
 }
 
 /**
- * Last 20 bytes of the commitment: the EIP-7932 `keccak(alg || pk)[12:]` address ERC-8810 says the
+ * Last 20 bytes of the commitment: the EIP-7932 `keccak(alg || pk)[12:]` address ERC-8543 says the
  * key would control natively. EIP-8051 text currently describes `keccak256(pubkey)[12:]` instead, so
- * treat this as ERC-8810's reading, not settled protocol.
+ * treat this as ERC-8543's reading, not settled protocol.
  */
 export function recoveryNativeAddress(commitment: Bytes32Like): Hex {
   return checksumAddress(word32(commitment, 'commitment').slice(12));
@@ -160,7 +191,7 @@ export type RecoveryKey = {
   commitment: Hex;
 };
 
-/** `ML-DSA-44.KeyGen_internal(xi)` (FIPS 204 Algorithm 6) and its ERC-8810 commitment under `0xD1`. */
+/** `ML-DSA-44.KeyGen_internal(xi)` (FIPS 204 Algorithm 6) and its ERC-8543 commitment under `0xD1`. */
 export function deriveRecoveryKey(seed: Uint8Array, account: AddressLike): RecoveryKey {
   const keySeed = deriveRecoveryKeySeed(seed, account);
   const { publicKey, secretKey } = ml_dsa44.keygen(keySeed);
@@ -244,7 +275,7 @@ export type RegisterMessage = {
 export function registerDigest(message: RegisterMessage): { structHash: Hex; domainSeparator: Hex; digest: Hex } {
   assertAlg(message.alg);
 
-  const registry = message.registry ?? ERC8810_REGISTRY;
+  const registry = message.registry ?? ERC8543_REGISTRY;
   const structHash = keccak_256(
     concatBytes(
       fromHexOrBytes(REGISTER_TYPEHASH),
@@ -284,8 +315,8 @@ export function encodeRecoveryRegister(alg: number, commitment: Bytes32Like, rot
 
 /**
  * ERC-8441 scheme 3 keygen master from the same seed:
- * `keccak256(abi.encode(STEALTH_MASTER_TAG, E, account))`. Not from ERC-8810 or ERC-8441. Its tag
- * differs from every ERC-8810 tag, so the master never equals, and reveals nothing about, the
+ * `keccak256(abi.encode(STEALTH_MASTER_TAG, E, account))`. Not from ERC-8543 or ERC-8441. Its tag
+ * differs from every ERC-8543 tag, so the master never equals, and reveals nothing about, the
  * ML-DSA-44 seed or any rotation secret.
  */
 export function deriveStealthMaster(seed: Uint8Array, account: AddressLike): Uint8Array {
@@ -312,13 +343,13 @@ export type Backup = {
 };
 
 /**
- * Everything one 24-word backup restores for `account`: the ERC-8810 entry values and the scheme 3
+ * Everything one 24-word backup restores for `account`: the ERC-8543 entry values and the scheme 3
  * key set. Throws if any two derived secrets coincide (a domain-separation failure, never expected).
  */
 export function deriveBackup(seed: Uint8Array, account: AddressLike, options: BackupOptions = {}): Backup {
   const chainId = BigInt(options.chainId ?? 1);
   const nonce = options.nonce ?? 0;
-  const registry = options.registry ?? ERC8810_REGISTRY;
+  const registry = options.registry ?? ERC8543_REGISTRY;
   const recoveryKey = deriveRecoveryKey(seed, account);
   const secret = deriveRotationSecret(seed, chainId, account, nonce);
   const master = deriveStealthMaster(seed, account);
@@ -356,4 +387,127 @@ function chunks32(bytes: Uint8Array): Uint8Array[] {
   }
 
   return out;
+}
+
+// ------------------------------------------------------------------ reading an entry
+
+/** `IPQRecoveryRegistry.Entry` as `entryOf` returns it and as storage packs it. */
+export type RecoveryEntry = {
+  commitment: Hex;
+  rotationHash: Hex;
+  registeredAt: bigint;
+  updatedAt: bigint;
+  nonce: number;
+  alg: number;
+  keyAuthorized: boolean;
+  contestedAt: bigint;
+};
+
+/** Calldata for `entryOf(address)`. A view call: building it sends nothing. */
+export function encodeEntryOf(account: AddressLike): Hex {
+  return toHex(concatBytes(tag('entryOf(address)').slice(0, 4), addressWord(account)));
+}
+
+/** Decodes the 8-word ABI return of `entryOf`. Throws on a short return or a non-canonical word. */
+export function decodeEntryOf(returnData: Bytes32Like): RecoveryEntry {
+  const data = fromHexOrBytes(returnData);
+
+  if (data.length !== 8 * 32) {
+    throw new StealthError('invalid-abi', 'entryOf returns exactly 8 words');
+  }
+
+  const word = (i: number): Uint8Array => data.slice(i * 32, i * 32 + 32);
+  const uint = (i: number, bits: number): bigint => {
+    const value = bytesToBigInt(word(i));
+
+    if (value >> BigInt(bits) !== 0n) {
+      throw new StealthError('invalid-abi', `entryOf word ${i} does not fit uint${bits}`);
+    }
+
+    return value;
+  };
+
+  return {
+    commitment: toHex(word(0)),
+    rotationHash: toHex(word(1)),
+    registeredAt: uint(2, 64),
+    updatedAt: uint(3, 64),
+    nonce: Number(uint(4, 32)),
+    alg: Number(uint(5, 8)),
+    keyAuthorized: uint(6, 1) === 1n,
+    contestedAt: uint(7, 64),
+  };
+}
+
+/** Storage slot of an account's entry: `keccak256(abi.encode(account, uint256(0)))`. Fields sit at `base`, `base + 1`, `base + 2`. */
+export function entryStorageSlot(account: AddressLike): Hex {
+  return toHex(keccak_256(concatBytes(addressWord(account), uintWord(0))));
+}
+
+/** Decodes the three storage words at `entryStorageSlot(account)`, with the packing ERC-8543 fixes. */
+export function decodeEntryStorage(base: Bytes32Like, plus1: Bytes32Like, plus2: Bytes32Like): RecoveryEntry {
+  const packed = bytesToBigInt(word32(plus2, 'slot base + 2'));
+  const bits = (from: number, width: number): bigint => (packed >> BigInt(from)) & ((1n << BigInt(width)) - 1n);
+
+  return {
+    commitment: toHex(word32(base, 'slot base')),
+    rotationHash: toHex(word32(plus1, 'slot base + 1')),
+    registeredAt: bits(0, 64),
+    updatedAt: bits(64, 64),
+    nonce: Number(bits(128, 32)),
+    alg: Number(bits(160, 8)),
+    keyAuthorized: bits(168, 8) !== 0n,
+    contestedAt: bits(176, 64),
+  };
+}
+
+export type RecoveryEntryCheck = {
+  /** An entry exists (`registeredAt != 0`). */
+  registered: boolean;
+  /** `keccak256(alg || pk) == commitment` and `alg` matches. */
+  matchesKey: boolean;
+  /** Written by the account's own secp256k1 key, not by code acting for it. */
+  keyAuthorized: boolean;
+  /** Someone registered a different commitment after it (`contestedAt != 0`). Read from state, never from events. */
+  contested: boolean;
+  /** Registered at or before `cutoff`, when one is given. */
+  beforeCutoff: boolean | undefined;
+  /** ERC-8543 Wallets and delegates: warn about an entry the user did not make with their own key. */
+  warnings: string[];
+};
+
+/**
+ * What a wallet should tell the user about the entry for their account, against the key it derived.
+ * Records facts only; the recovery policy is the consumer's (fork, account or validator).
+ */
+export function checkRecoveryEntry(
+  entry: RecoveryEntry,
+  expected: { alg: number; publicKey: Uint8Array } | { alg: number; commitment: Bytes32Like },
+  cutoff?: bigint | number,
+): RecoveryEntryCheck {
+  const registered = entry.registeredAt !== 0n;
+  const commitment = 'publicKey' in expected ? recoveryCommitment(expected.alg, expected.publicKey) : toHex(word32(expected.commitment, 'commitment'));
+  const matchesKey = registered && entry.alg === expected.alg && entry.commitment.toLowerCase() === commitment.toLowerCase();
+  const warnings: string[] = [];
+
+  if (registered && !entry.keyAuthorized) {
+    warnings.push('entry was written by code acting for the account, not by its own key (keyAuthorized = false)');
+  }
+
+  if (registered && !matchesKey) {
+    warnings.push('entry commits to a different key than this backup derives');
+  }
+
+  if (entry.contestedAt !== 0n) {
+    warnings.push('entry is contested: a different registration was attempted');
+  }
+
+  return {
+    registered,
+    matchesKey,
+    keyAuthorized: entry.keyAuthorized,
+    contested: entry.contestedAt !== 0n,
+    beforeCutoff: cutoff === undefined ? undefined : registered && entry.registeredAt <= BigInt(cutoff),
+    warnings,
+  };
 }

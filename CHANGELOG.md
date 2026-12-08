@@ -2,9 +2,14 @@
 
 ## Unreleased
 
+Changed
+- ERC-8810 is now ERC-8543 (renumbered by z0r0z in ethereum/ERCs PR 2313). Module `src/erc8543.ts`, `ERC8543_REGISTRY`, `ERC8543_CODE_HASH`, vectors `erc8543-backup.json`, script `check-erc8543-mainnet.ts`. Constants and hashes checked against the PR text at commit af759c05: unchanged. `ERC8810_REGISTRY` and `ERC8810_CODE_HASH` stay as deprecated aliases. `STEALTH_MASTER_LABEL` keeps its bytes so 0.2.0 backups restore the same stealth keys.
+
 Added
 - `conformance/`: ERC-8441 scheme 3 conformance suite, 19 cases from the official Section 2 vectors plus frozen payments, a runner for TypeScript adapters and for any language over JSON lines on stdio, and a Rust adapter for the ERC author's reference. erc8441-ts, the Rust reference, Kohaku's TypeScript package and @ephmoney/stealth-receive `/pq` pass 19/19. `npm run conformance`.
 - LeanSPHINCS spend gas estimates from qu0b's 7 December 2026 comment on ethereum/pm#2328 (unaggregated 4,660 B ~ 322k and 7,740 B ~ 520k calldata floor gas), kept apart from measured ERC-8441 receipts. The comment does not state 5.7 kB or 144-bit security; those are not used. Recomputed Glamsterdam payment and four-step totals in `src/estimates.ts` and `tests/estimates.test.ts`.
+- `backupSeedFromPhrase`: `E` from an existing BIP-39 phrase per ERC-8499 (label `PQRecoveryRegistry/E/v1`), matching the ERC-8543 test case. ERC-8499 helpers `erc8499Root`, `erc8499RandomRoot`, `erc8499AppSecret`, `erc8499Info`, `normalizePhrase`, with all ERC-8499 root and application-secret vectors and its reject list (`tests/vectors/erc8499.json`).
+- ERC-8543 entry reading: `encodeEntryOf`, `decodeEntryOf`, `entryStorageSlot`, `decodeEntryStorage`, `checkRecoveryEntry` (keyAuthorized, contested, key match, cutoff, with the warnings the ERC asks wallets to show).
 
 ## 0.2.0 (7 December 2026)
 
