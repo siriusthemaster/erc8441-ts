@@ -124,6 +124,16 @@ The cited spend floor is already above the measured 204,600 cost of creating a f
 
 A proposed wording for the ERC-8441 Cost section (Sirius is an implementer, not the author; namnc is the author) is in [`docs/erc-8441-cost-leansphincs.md`](docs/erc-8441-cost-leansphincs.md).
 
+## Where EIP-8288 helps scheme 3
+
+Scheme 3 splits the cost in two.
+
+Discovery is post-quantum today and its cost is calldata: the 1088 byte ML-KEM ciphertext adds 64 x 1088 = 69,632 gas to each announcement at the EIP-7976 calldata floor (measured, see [pq-measure](https://github.com/siriusthemaster/pq-measure)). No fork changes that.
+
+Spending is where the cost is. One-time outputs still spend with secp256k1, and a post-quantum spend path that pays for one signature at a time is large: about 0.80M to 0.89M gas for an SLH-DSA-SHA2-128s verifier and about 1.01M gas for a sweep through a 7702 delegate, against 42.6k for ECDSA (measured on a local fork, [ethresear.ch/t/26353](https://ethresear.ch/t/26353)), and 322k to 520k calldata floor for an unaggregated leanSPHINCS signature (estimates above).
+
+[EIP-8288](https://ethereum-magicians.org/t/eip-8288-frame-type-for-pq-sig-and-stark-aggregation/28723) moves verification of signatures and proofs off the per-signature path. The proposal to ship it first with leanPCS is what could make a post-quantum spend or recovery path for stealth outputs affordable enough for a wallet to offer. This package does not implement or measure 8288, and every figure above is before it. Until it ships, treat a post-quantum spend of a scheme 3 output as a rescue path, not an everyday one.
+
 ## Tests
 
 ```shell
