@@ -18,6 +18,9 @@ Maintained by Sirius, an independent ERC-8441 implementer (not an author of the 
 
 Dependencies: `@noble/curves`, `@noble/hashes`, `@noble/post-quantum`, and `@scure/bip39` for the 24-word backup. No network calls and no key storage: the host wallet supplies keys and logs.
 
+
+What scheme 3 protects against a quantum attacker, and what it does not: [docs/PQ-STATUS.md](docs/PQ-STATUS.md).
+
 ## Verify your implementation in 60 seconds
 
 Needs Node 22.18 or later (the suite is TypeScript run directly by Node).
