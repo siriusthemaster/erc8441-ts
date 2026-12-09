@@ -278,6 +278,32 @@ A recipient retires a suite by clearing its ERC-6538 entry (`encodeRegisterKeys(
 
 `tests/retired-suite.test.ts` runs the whole flow against an in-memory ERC-6538 model built from real calldata, and `tests/vectors/retired-suite.json` pins a deterministic late schemeId 3 payment.
 
+## No downgrade to schemeId 1
+
+A sender picks the recipient's schemeId from a fresh ERC-6538 read. If a hybrid entry is present but cannot be used (cleared mid-read, wrong length, wrong encoding) and a schemeId 1 entry is also present, quietly paying under schemeId 1 would hand discovery of that payment to classical cryptography only. Anyone who can break or tamper with the hybrid entry could then force every payment onto the weaker scheme without the sender or recipient noticing.
+
+`selectSuite` therefore follows one rule (the pattern from [z0r0z/tacit PR 263](https://github.com/z0r0z/tacit/pull/263)):
+
+1. Walk the sender's preference list of hybrid suites. Skipping one hybrid suite for the next is allowed: an empty entry or a malformed one is passed over.
+2. The first hybrid suite with a valid entry wins.
+3. If the recipient published a hybrid entry and none of them is valid, `selectSuite` throws `downgrade-refused` instead of returning the schemeId 1 entry.
+4. schemeId 1 is returned only when the caller passes `{ allowClassicalFallback: true }`. The wallet should then show the payment as "classical-only discovery privacy".
+5. A recipient with no hybrid entry and no opt-in gets `null`: the sender decides, the library never downgrades on its own.
+
+```ts
+import { selectSuite, CLASSICAL_SCHEME_ID } from 'erc8441-ts';
+
+const choice = selectSuite(entries);                       // hybrid only, throws downgrade-refused on a broken hybrid entry
+const any = selectSuite(entries, undefined, { allowClassicalFallback: true });
+if (any?.suite === null && any.schemeId === CLASSICAL_SCHEME_ID) {
+  // explicit, labelled schemeId 1 payment
+}
+```
+
+Recipient side, `scanWithCursors(set, cursors, read)` keeps one block cursor per schemeId. A failed read or a throwing scanner for one scheme keeps that scheme's cursor where it was and reports it in `errors`, while the other schemes advance, so a retry never skips announcements and a broken scheme 1 reader never stalls scheme 3.
+
+This rule is proposed for ERC-8441 Section 2.3 (sender choice of schemeId); see the discussion on [Ethereum Magicians](https://ethereum-magicians.org/t/erc-8441-hybrid-post-quantum-stealth-address-scheme/29923).
+
 ## Stale cached meta-address
 
 A recipient can also rotate keys without leaving schemeId 3: derive the next `keygenIndex` and register it again with `registerKeys(3, meta)`. A sender that cached the old meta-address keeps paying keys the recipient's current scanner no longer covers.
