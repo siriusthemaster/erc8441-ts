@@ -20,8 +20,18 @@ export { bindScanner, createScanner, scanAnnouncement, scanAnnouncements } from 
 export type { AnnouncementFields, Match, Scanner } from './scanner.ts';
 export { createReceiver } from './receiver.ts';
 export type { Receiver, ReceiverKeys } from './receiver.ts';
-export { createScannerSet, scanLog, selectSuite } from './selection.ts';
-export type { LogMatch, RegistryEntries, ScannerSet, SuiteChoice } from './selection.ts';
+export { CLASSICAL_SCHEME_ID, createScannerSet, scanLog, scanWithCursors, selectSuite } from './selection.ts';
+export type {
+  ClassicalChoice,
+  CursorScanResult,
+  LogMatch,
+  RegistryEntries,
+  ScannerSet,
+  SchemeBatch,
+  SchemeReader,
+  SelectOptions,
+  SuiteChoice,
+} from './selection.ts';
 export {
   ANNOUNCEMENT_TOPIC,
   decodeAnnouncementLog,
