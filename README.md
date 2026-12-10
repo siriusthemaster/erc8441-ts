@@ -199,6 +199,10 @@ Spending is where the cost is. One-time outputs still spend with secp256k1, and 
 
 `conformance/` runs any ERC-8441 scheme 3 implementation, in any language, through 19 cases built from the official Section 2 vectors plus frozen end-to-end payments: `npm run conformance`, or `node conformance/run.ts ./your-adapter.ts`, or `--cmd` for a program that speaks JSON lines. The ERC author's Rust reference, Kohaku's TypeScript package, Tacit's dapp/stealth-pq.js, @ephmoney/stealth-receive `/pq` and this package all pass 19/19. See [`conformance/README.md`](conformance/README.md).
 
+## Soundness notes
+
+[`SOUNDNESS.md`](SOUNDNESS.md) lists the 11 invariants of scheme 3 this package keeps, what each rests on, the test that fails if it breaks (`npx vitest run tests/soundness.test.ts`), and what is out of scope (spending is still ECDSA, no external audit).
+
 ## Tests
 
 ```shell
