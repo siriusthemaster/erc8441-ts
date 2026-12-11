@@ -192,6 +192,18 @@ Spending is where the cost is. One-time outputs still spend with secp256k1, and 
 
 [EIP-8288](https://ethereum-magicians.org/t/eip-8288-frame-type-for-pq-sig-and-stark-aggregation/28723) moves verification of signatures and proofs off the per-signature path. The proposal to ship it first with leanPCS is what could make a post-quantum spend or recovery path for stealth outputs affordable enough for a wallet to offer. This package does not implement or measure 8288, and every figure above is before it. Until it ships, treat a post-quantum spend of a scheme 3 output as a rescue path, not an everyday one.
 
+## ML-DSA-44 proof frames for EIP-8141 (experimental)
+
+Draft EIP "ML-DSA-44 Protocol Verifier" (ethereum/EIPs PR 12902) adds a native EIP-8141 verifier at the provisional devnet address `0x81a4`. A proof frame carries claim key `keccak256(pk)` and proof `pk (1312 B) || sig (2420 B)`, 3732 bytes.
+
+```ts
+import { buildMldsa44FrameProof, encodeMldsa44VerifierInput, mldsa44VerifierModel } from 'erc8441-ts';
+const { key, proof } = buildMldsa44FrameProof(pk, sig); // throws invalid-length unless 1312 + 2420
+mldsa44VerifierModel(encodeMldsa44VerifierInput(key, msg32, proof)); // off-chain model of mldsa44_verifier
+```
+
+Experimental: the EIP is a draft with gas TBD and is on no network. The ERC-8543 recovery key is also ML-DSA-44, but note its registry commitment is `keccak256(alg || pk)`, while the EIP-8141 claim key is `keccak256(pk)`. ERC-8441 one-time addresses are still secp256k1, so the spend path is not post-quantum yet.
+
 ## Conformance suite
 
 `conformance/` runs any ERC-8441 scheme 3 implementation, in any language, through 19 cases built from the official Section 2 vectors plus frozen end-to-end payments: `npm run conformance`, or `node conformance/run.ts ./your-adapter.ts`, or `--cmd` for a program that speaks JSON lines. The ERC author's Rust reference, Kohaku's TypeScript package, Tacit's dapp/stealth-pq.js, @ephmoney/stealth-receive `/pq` and this package all pass 19/19. See [`conformance/README.md`](conformance/README.md).

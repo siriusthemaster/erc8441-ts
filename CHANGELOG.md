@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+Added
+- EXPERIMENTAL `src/eip8141.ts`: ML-DSA-44 proof frames for the draft EIP "ML-DSA-44 Protocol Verifier" (ethereum/EIPs PR 12902, requires EIP-8141). `buildMldsa44FrameProof(pk, sig)` returns claim key `keccak256(pk)` and proof `pk || sig` (3732 bytes); `encodeMldsa44VerifierInput`, `parseMldsa44FrameProof`, `signMldsa44Frame` (pure ML-DSA-44, empty context) and `mldsa44VerifierModel`, an off-chain model of `mldsa44_verifier`. Draft EIP, provisional address `0x81a4`, gas TBD, nothing on any network. ERC-8441 spends stay secp256k1: this does not make the spend path post-quantum. Tests check lengths, the key binding, wrong-length proofs, the empty-context rule and all 15 NIST ACVP ML-DSA-44 sigVer cases (`tests/vectors/ml-dsa-44-sigver-acvp.json`).
+- `docs/view-tag-hash-length.md` and `tests/hash-length.test.ts`: view tag and offset inputs are 54 and 52 bytes (one SHA-256 block, limit 55); the 2430-byte combiner input is 18 permutations at rate 136 vs 24 under SHA3-384. Prefer SHAKE256 if a later scheme moves to 48-byte outputs.
+
 Changed
 - ERC-8810 is now ERC-8543 (renumbered by z0r0z in ethereum/ERCs PR 2313). Module `src/erc8543.ts`, `ERC8543_REGISTRY`, `ERC8543_CODE_HASH`, vectors `erc8543-backup.json`, script `check-erc8543-mainnet.ts`. Constants and hashes checked against the PR text at commit af759c05: unchanged. `ERC8810_REGISTRY` and `ERC8810_CODE_HASH` stay as deprecated aliases. `STEALTH_MASTER_LABEL` keeps its bytes so 0.2.0 backups restore the same stealth keys.
 

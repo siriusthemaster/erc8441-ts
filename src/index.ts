@@ -121,3 +121,16 @@ export {
   paymentTotal,
   TX_INTRINSIC_GAS,
 } from './estimates.ts';
+export {
+  buildMldsa44FrameProof,
+  encodeMldsa44VerifierInput,
+  MLDSA44_INPUT_LENGTH,
+  MLDSA44_PK_LENGTH,
+  MLDSA44_PROOF_LENGTH,
+  MLDSA44_SIG_LENGTH,
+  MLDSA44_VERIFIER,
+  mldsa44VerifierModel,
+  parseMldsa44FrameProof,
+  signMldsa44Frame,
+} from './eip8141.ts';
+export type { Mldsa44FrameProof } from './eip8141.ts';
