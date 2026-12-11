@@ -44,6 +44,19 @@ describe('ERC-8441 conformance suite', () => {
     expect(await failing(le)).toEqual(['P03']);
   });
 
+  it("P01 checks recipient B's view tag too (a sender right for A only is caught)", async () => {
+    const B = (await import('../conformance/generated.json', { with: { type: 'json' } })).default.recipients.B.metaAddress.toLowerCase();
+    const onlyA: Erc8441Adapter = {
+      ...own,
+      send: async (m, r) => {
+        const g = await own.send(m, r);
+        return m.toLowerCase() === B ? { ...g, viewTag: (g.viewTag + 1) % 256 } : g;
+      },
+    };
+
+    expect(await failing(onlyA)).toEqual(['P01']);
+  });
+
   it('catches a sender that reports a different view tag than it derives', async () => {
     const off: Erc8441Adapter = { ...own, send: async (m, r) => ({ ...(await own.send(m, r)), viewTag: ((await own.send(m, r)).viewTag + 1) % 256 }) };
 
