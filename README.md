@@ -54,13 +54,13 @@ Exit code 0 means every case passes. A failing case names the rule and the vecto
 
 ### Who passes
 
-| Implementation | Language | Result |
-| --- | --- | --- |
-| [namnc/pq-stealth-scheme3-public](https://github.com/namnc/pq-stealth-scheme3-public) (ERC author reference) | Rust | 19/19 |
-| Kohaku stealth package ([ethereum/kohaku](https://github.com/ethereum/kohaku) packages/stealth, open PR) | TypeScript | 19/19 |
-| [Tacit](https://github.com/z0r0z/tacit) dapp/stealth-pq.js | JavaScript | 19/19 |
-| [@ephmoney/stealth-receive](https://www.npmjs.com/package/@ephmoney/stealth-receive) `/pq` | TypeScript | 19/19 |
-| erc8441-ts (this package) | TypeScript | 19/19 |
+| Implementation | Language | Result | Runs in its own CI |
+| --- | --- | --- | --- |
+| [namnc/pq-stealth-scheme3-public](https://github.com/namnc/pq-stealth-scheme3-public) (ERC author reference) | Rust | 19/19 | |
+| Kohaku stealth package ([ethereum/kohaku](https://github.com/ethereum/kohaku) packages/stealth, open PR) | TypeScript | 19/19 | |
+| [Tacit](https://github.com/z0r0z/tacit) dapp/stealth-pq.js | JavaScript | 19/19 (adapter run) | 15/19 on every push: [tests/erc8441-conformance-payments.test.mjs](https://github.com/z0r0z/tacit/blob/main/tests/erc8441-conformance-payments.test.mjs), frozen payments copied unchanged; K02 to K05 (128-byte seed keygen) do not apply, Tacit derives keys from its PQ ID root |
+| [@ephmoney/stealth-receive](https://www.npmjs.com/package/@ephmoney/stealth-receive) `/pq` | TypeScript | 19/19 | yes |
+| erc8441-ts (this package) | TypeScript | 19/19 | yes |
 
 Ran your implementation? Open an issue with the `--json` report and it goes in this table, pass or fail. A failure report is just as useful: it either finds a bug in your code or an ambiguity in the spec.
 
@@ -206,7 +206,7 @@ Experimental: the EIP is a draft with gas TBD and is on no network. The ERC-8543
 
 ## Conformance suite
 
-`conformance/` runs any ERC-8441 scheme 3 implementation, in any language, through 19 cases built from the official Section 2 vectors plus frozen end-to-end payments: `npm run conformance`, or `node conformance/run.ts ./your-adapter.ts`, or `--cmd` for a program that speaks JSON lines. The ERC author's Rust reference, Kohaku's TypeScript package, Tacit's dapp/stealth-pq.js, @ephmoney/stealth-receive `/pq` and this package all pass 19/19. See [`conformance/README.md`](conformance/README.md).
+`conformance/` runs any ERC-8441 scheme 3 implementation, in any language, through 19 cases built from the official Section 2 vectors plus frozen end-to-end payments: `npm run conformance`, or `node conformance/run.ts ./your-adapter.ts`, or `--cmd` for a program that speaks JSON lines. The ERC author's Rust reference, Kohaku's TypeScript package, Tacit's dapp/stealth-pq.js, @ephmoney/stealth-receive `/pq` and this package all pass 19/19, and Tacit runs the 15 cases that apply to it in its own CI on every push (see [Who passes](#who-passes)). See [`conformance/README.md`](conformance/README.md).
 
 ## Tests
 

@@ -168,7 +168,7 @@ export const CASES: Case[] = [
   },
   // ---------------------------------------------------------------- payments
   {
-    id: 'P01', ref: 'Section 2.4', title: 'send with fixed randomness gives the frozen stealth address, ephemeralPubKey (1121 B) and view tag',
+    id: 'P01', ref: 'Section 2.4', title: 'send with fixed randomness gives the frozen stealth address, ephemeralPubKey (1121 B) and view tag (8 payments to A, 1 to B)',
     async run(ad) {
       for (const [i, p] of P.entries()) {
         const g = await mustAccept(`send ${i}`, () => ad.send(A.metaAddress, { esk: p.esk, m: p.m }));
@@ -176,6 +176,12 @@ export const CASES: Case[] = [
         if (!same(g.ephemeralPubKey, p.ephemeralPubKey)) fail(`payment ${i}: ephemeralPubKey differs (${short(g.ephemeralPubKey)})`);
         if (g.viewTag !== p.viewTag) fail(`payment ${i}: viewTag ${g.viewTag}, expected ${p.viewTag}`);
       }
+      // recipient B (as Tacit's CI does since 26bd8b2): a second meta-address, so a sender that only matches A is caught
+      const q = generated.paymentB as { esk: Hex; m: Hex; stealthAddress: Hex; ephemeralPubKey: Hex; viewTag: number };
+      const g = await mustAccept('send to B', () => ad.send(B.metaAddress, { esk: q.esk, m: q.m }));
+      if (!same(g.stealthAddress, q.stealthAddress)) fail(`payment to B: stealthAddress ${g.stealthAddress}, expected ${q.stealthAddress}`);
+      if (!same(g.ephemeralPubKey, q.ephemeralPubKey)) fail(`payment to B: ephemeralPubKey differs (${short(g.ephemeralPubKey)})`);
+      if (g.viewTag !== q.viewTag) fail(`payment to B: viewTag ${g.viewTag}, expected ${q.viewTag}`);
     },
   },
   {

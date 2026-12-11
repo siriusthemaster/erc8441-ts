@@ -43,7 +43,7 @@ For a library with the Kohaku stealth API (Kohaku TypeScript, erc8441-ts, @ephmo
 | M02 | viewing_pk_ec tag 0x05 is an error | V3-03 |
 | M03 | a viewing_pk_ec that is not on the curve is an error | V3-12 |
 | M04 | an ek that fails the FIPS 203 check is an error | V3-19 |
-| P01 | send with fixed randomness gives the frozen address, ephemeralPubKey and view tag | Section 2.4 |
+| P01 | send with fixed randomness gives the frozen address, ephemeralPubKey and view tag (8 payments to A, 1 to B) | Section 2.4 |
 | P02 | scan finds every payment | Section 2.5 |
 | P03 | the stealth key matches and controls the address | V3-16, Section 2.6 |
 | P04 | the view tag is metadata[0]; 57-byte token metadata still matches | V3-08a |
