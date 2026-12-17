@@ -5,6 +5,19 @@ Status values: `open`, `in progress (PR #n)`, `done`, `blocked`. Highest priorit
 
 Required checks for every task: `npm run typecheck && npm run lint && npm test && npm run conformance`.
 
+## T7: Browser module Worker interoperability for the packed package
+
+- Status: in progress (PR #41)
+- Why: contributor-requested browser coverage for the environment used by GHOST. Existing CI runs in Node. This task is separate from the scheduled queue's existing documentation/fuzzing work.
+- Do: build and pack the candidate package locally, install the tarball in an empty consumer, bundle its public entry point for a browser, and exercise scheme 3 in a real module Worker. Reuse frozen known-answer vectors; cover malformed announcements, stable error codes, structured clone/transfer and browser CSPRNG use. Add an offline browser CI job. No source API changes, publishing, RPC calls or broadcasts.
+- Acceptance criteria:
+  - Existing known-answer vectors match key generation, payment generation, scanning and one-time keys in the Worker.
+  - Malformed announcements skip, bad key inputs retain documented errors, and subsequent valid scans succeed.
+  - Typed arrays retain their type and contents under cloning/transfer; transferred input buffers detach.
+  - Fresh browser randomness supports an unseeded payment round trip.
+  - Required checks, release-check workflow steps, browser typecheck and browser tests pass locally.
+- Files likely touched: `browser/`, `package.json`, lockfile, `.github/workflows/ci.yml`, test artifact ignore patterns. Draft PR only; no merge or publish.
+
 ## T1: Cross-implementation known-answer vectors for scheme 3 (issue #15)
 
 - Status: in progress (PR #24)
