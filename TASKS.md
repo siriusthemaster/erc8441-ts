@@ -7,7 +7,7 @@ Required checks for every task: `npm run typecheck && npm run lint && npm test &
 
 ## T7: Browser module Worker interoperability for the packed package
 
-- Status: open
+- Status: in progress (PR #41)
 - Why: contributor-requested browser coverage for the environment used by GHOST. Existing CI runs in Node. This task is separate from the scheduled queue's existing documentation/fuzzing work.
 - Do: build and pack the candidate package locally, install the tarball in an empty consumer, bundle its public entry point for a browser, and exercise scheme 3 in a real module Worker. Reuse frozen known-answer vectors; cover malformed announcements, stable error codes, structured clone/transfer and browser CSPRNG use. Add an offline browser CI job. No source API changes, publishing, RPC calls or broadcasts.
 - Acceptance criteria:
