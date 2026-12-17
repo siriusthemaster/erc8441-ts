@@ -8,3 +8,6 @@ coverage/
 !.env.example
 .idea/
 .vscode/
+.browser/
+test-results/
+playwright-report/
