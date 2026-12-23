@@ -42,6 +42,7 @@ Saved pin verification log: [`docs/pins-check.log`](docs/pins-check.log).
 | `tests/invalid-input.test.ts` | Negative inputs | Strict rejection of malformed bytes, points, and lengths |
 | `tests/kem.test.ts` | ML-KEM-768 | ACVP and roundtrip encaps/decaps checks |
 | `tests/key-validation.test.ts` | Key validation | Curve point, scalar, and encapsulation key validation |
+| `tests/key-seal.test.ts` | Key seal | AES-GCM seal, unseal, reload and clear of browser-held key bytes under a non-extractable CryptoKey |
 | `tests/keys.test.ts` | Meta-address & keys | 1250-byte meta-address codec and URI roundtrip |
 | `tests/known-answers.test.ts` | Known-answer vectors | Official ERC-8441 section 1/2/scheme3 KATs |
 | `tests/leansphincs-40-profile.test.ts` | leanSPHINCS 40-byte profile | Updated parameter profile checks |
