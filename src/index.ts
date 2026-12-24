@@ -268,3 +268,5 @@ export {
   validateFrameTxGasLimits,
 } from './eip8141.ts';
 export type { FrameGasLimitEntry, FrameTxGasLimitCheck, FrameTxGasLimitInput } from './eip8141.ts';
+export { gateAddressDisplay, KNOWN_DEPLOYMENTS, SUPPORTED_SCHEME_IDS, verifyDeployment } from './display-gate.ts';
+export type { AddressView, DeploymentCheck, DeploymentConfig, VerifyDeploymentInput } from './display-gate.ts';

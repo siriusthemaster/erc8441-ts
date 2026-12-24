@@ -39,6 +39,7 @@ Spending a stealth output is a secp256k1 signature under both schemes. The proof
 - [Gas figures](#gas-figures): `src/estimates.ts`
 - [Proof frames (experimental)](#proof-frames-experimental): `src/eip8141.ts`
 - [Verifier pin](#verifier-pin): `src/verifier-pin.ts`
+- [Display gate](#display-gate): `src/display-gate.ts`
 
 ## Constants
 
@@ -3784,3 +3785,124 @@ function protocolProofFloorGas(proofBytes: number): number;
 
 - Throws: `invalid-length`.
 - Scheme: none
+
+## Display gate
+
+A wallet shows a meta-address or a receive address only after the chain id it is on and the deployment config (Announcer, Registry, scheme ids) match a verified deployment. Pure: no fetch, storage, IndexedDB, WebSocket or clipboard.
+
+### `DeploymentConfig`
+
+The deployment a wallet is about to use on one chain.
+
+```ts
+type DeploymentConfig = {
+    chainId: number;
+    announcer: string;
+    registry: string;
+    schemeIds: readonly number[];
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: 1 and 3
+
+### `SUPPORTED_SCHEME_IDS`
+
+Scheme ids the gate accepts by default: 1 (classical fallback) and 3.
+
+```ts
+const SUPPORTED_SCHEME_IDS: readonly number[];
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: 1 and 3
+
+### `KNOWN_DEPLOYMENTS`
+
+The canonical `ANNOUNCER` and `REGISTRY` on chain ids 1, 8453, 42161 and 4663, with scheme ids 1 and 3. Pass your own list for other networks.
+
+```ts
+const KNOWN_DEPLOYMENTS: readonly DeploymentConfig[];
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: 1 and 3
+
+### `DeploymentCheck`
+
+Result of `verifyDeployment`: the matched deployment, or an error message for the UI.
+
+```ts
+type DeploymentCheck = {
+    ok: true;
+    deployment: DeploymentConfig;
+} | {
+    ok: false;
+    error: string;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: 1 and 3
+
+### `VerifyDeploymentInput`
+
+The chain id the wallet reported (number, bigint or 0x hex), the config, the scheme of the address, and optionally the verified list.
+
+```ts
+type VerifyDeploymentInput = {
+    observedChainId: unknown;
+    config: unknown;
+    schemeId: number;
+    known?: readonly DeploymentConfig[];
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: 1 and 3
+
+### `verifyDeployment`
+
+Checks the reported chain id, the config chain id, Announcer, Registry and scheme ids against the verified list. Returns an error message instead of throwing.
+
+```ts
+function verifyDeployment(input: VerifyDeploymentInput): DeploymentCheck;
+```
+
+- Throws: nothing, a failed check is returned as `{ ok: false, error }`.
+- Scheme: 1 and 3
+
+### `AddressView`
+
+What a UI renders: the address with its chain id, or `address: null` and an error.
+
+```ts
+type AddressView = {
+    status: 'verified';
+    schemeId: number;
+    chainId: number;
+    address: string;
+    error: null;
+} | {
+    status: 'unverified';
+    schemeId: number;
+    address: null;
+    error: string;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: 1 and 3
+
+### `gateAddressDisplay`
+
+Runs `derive` only when `verifyDeployment` passes; otherwise, or when `derive` throws, hides the address and returns the error.
+
+```ts
+function gateAddressDisplay(input: VerifyDeploymentInput & {
+    derive: () => string;
+}): AddressView;
+```
+
+- Throws: nothing, failures are returned as `{ status: 'unverified', address: null, error }`.
+- Scheme: 1 and 3

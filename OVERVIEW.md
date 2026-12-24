@@ -55,6 +55,7 @@ Saved pin verification log: [`docs/pins-check.log`](docs/pins-check.log).
 | `tests/scanner.test.ts` | Scanner | Batch announcement scanning and filtering |
 | `tests/security-level-160.test.ts` | Security level 160 | Enforcement of 160-bit defaults |
 | `tests/selection-downgrade.test.ts` | Selection downgrade | Prevention of silent classical downgrade |
+| `tests/no-io-display.test.ts` | Display gate, no side channels (A-437) | Scheme 3 and classical scheme 1 addresses are derived and shown with 0 fetch, XHR, beacon, WebSocket, storage, IndexedDB and clipboard calls, only on a verified chain id and config; an unverified one hides the address and shows an error |
 | `tests/sender.test.ts` | Sender | Recipient meta-address parsing and announcement build |
 | `tests/soundness.test.ts` | Cryptographic soundness | Binding and non-malleability checks |
 | `tests/spec-coverage.test.ts` | Spec coverage | Automated spec requirement mapping |
