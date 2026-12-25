@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+Added
+- `createKeySeal`, `createIndexedDbKeyStore`, `KeySealError`: browser key seal. Viewing and one-time sender key bytes are sealed with AES-256-GCM into `sessionStorage` under a non-extractable `CryptoKey` kept in IndexedDB. No plaintext key byte is persisted; `clear` deletes the ciphertexts and the key. Pattern after z0r0z #485.
+- `exports["."].default` so `require('erc8441-ts')` works on Node versions with `require(esm)` (20.19+, 22.13+). The package stays ESM-only.
+- `tests/dual-package.test.ts`: ESM and CJS API parity, plus a browser bundle check (no Node built-ins, size budget) using esbuild (new devDependency).
+
 ## 0.4.0 (22 December 2026)
 
 Changed (ERC-8441 ML-KEM-1024 migration, ethereum/ERCs PR 2410 merged, breaking)

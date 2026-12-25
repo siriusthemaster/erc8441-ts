@@ -39,6 +39,7 @@ Spending a stealth output is a secp256k1 signature under both schemes. The proof
 - [Gas figures](#gas-figures): `src/estimates.ts`
 - [Proof frames (experimental)](#proof-frames-experimental): `src/eip8141.ts`
 - [Verifier pin](#verifier-pin): `src/verifier-pin.ts`
+- [Key seal](#key-seal): `src/key-seal.ts`
 
 ## Constants
 
@@ -3783,4 +3784,118 @@ function protocolProofFloorGas(proofBytes: number): number;
 ```
 
 - Throws: `invalid-length`.
+- Scheme: none
+
+## Key seal
+
+### `createKeySeal`
+
+Seals viewing and one-time sender key bytes with AES-256-GCM into `sessionStorage`, under a non-extractable `CryptoKey` held in IndexedDB. No plaintext key byte is persisted. Each entry binds its namespace and name as additional data.
+
+```ts
+function createKeySeal(options?: KeySealOptions): KeySeal;
+```
+
+- Throws: KeySealError seal-unavailable when WebCrypto, `sessionStorage` or IndexedDB is missing and no replacement is passed. The returned `seal`, `unseal`, `has` and `remove` throw KeySealError seal-invalid-name; `unseal` also throws KeySealError seal-key-missing and KeySealError seal-corrupt.
+- Scheme: none
+
+### `createIndexedDbKeyStore`
+
+The default key store: one non-extractable AES-GCM key in an IndexedDB database. A first writer wins, so two tabs racing to create it agree on one key.
+
+```ts
+function createIndexedDbKeyStore(factory?: IDBFactory, dbName?: string): KeySealKeyStore;
+```
+
+- Throws: KeySealError seal-unavailable when no IndexedDB is available. An IndexedDB failure is passed on.
+- Scheme: none
+
+### `KeySealError`
+
+The error class of the key seal. `code` is stable, `message` is for humans.
+
+```ts
+class KeySealError extends Error {
+    readonly code: KeySealErrorCode;
+    constructor(code: KeySealErrorCode, message: string);
+}
+```
+
+- Throws: nothing, it is a class.
+- Scheme: none
+
+### `KeySealErrorCode`
+
+Every `code` a `KeySealError` can carry.
+
+```ts
+type KeySealErrorCode = 'seal-unavailable' | 'seal-key-missing' | 'seal-corrupt' | 'seal-invalid-name';
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `KeySeal`
+
+The handle `createKeySeal` returns. `clear` deletes the stored CryptoKey, so every ciphertext sealed under it, in any namespace, becomes unrecoverable.
+
+```ts
+interface KeySeal {
+    seal(name: string, secret: Uint8Array): Promise<void>;
+    unseal(name: string): Promise<Uint8Array | null>;
+    has(name: string): boolean;
+    remove(name: string): void;
+    clear(): Promise<void>;
+}
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `KeySealKeyStore`
+
+Where the one non-extractable CryptoKey lives.
+
+```ts
+interface KeySealKeyStore {
+    get(): Promise<CryptoKey | undefined>;
+    getOrPut(candidate: CryptoKey): Promise<CryptoKey>;
+    delete(): Promise<void>;
+}
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `KeySealOptions`
+
+Options for `createKeySeal`. Every field defaults to the browser global.
+
+```ts
+interface KeySealOptions {
+    storage?: KeySealStorage;
+    keyStore?: KeySealKeyStore;
+    namespace?: string;
+    crypto?: Crypto;
+}
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `KeySealStorage`
+
+The part of `Storage` the key seal uses. `sessionStorage` satisfies it.
+
+```ts
+interface KeySealStorage {
+    getItem(key: string): string | null;
+    setItem(key: string, value: string): void;
+    removeItem(key: string): void;
+    readonly length: number;
+    key(index: number): string | null;
+}
+```
+
+- Throws: nothing, it is a type.
 - Scheme: none

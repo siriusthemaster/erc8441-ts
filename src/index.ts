@@ -268,3 +268,5 @@ export {
   validateFrameTxGasLimits,
 } from './eip8141.ts';
 export type { FrameGasLimitEntry, FrameTxGasLimitCheck, FrameTxGasLimitInput } from './eip8141.ts';
+export { createIndexedDbKeyStore, createKeySeal, KeySealError } from './key-seal.ts';
+export type { KeySeal, KeySealErrorCode, KeySealKeyStore, KeySealOptions, KeySealStorage } from './key-seal.ts';

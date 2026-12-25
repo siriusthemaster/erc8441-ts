@@ -28,11 +28,13 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     }
   },
   "scripts": {
     "test": "vitest run",
+    "test:fork": "ERC8441_FORK=1 vitest run tests/fork-recovery.test.ts",
     "conformance": "node conformance/run.ts",
     "spec-trace": "node conformance/spec-trace/generate.ts",
     "known-answers": "node conformance/known-answers.ts",
@@ -72,6 +74,7 @@
     "@eslint/js": "^9.39.1",
     "@types/node": "^22.19.1",
     "ajv": "^8.20.0",
+    "esbuild": "0.28.2",
     "eslint": "^9.39.1",
     "fast-check": "4.11.0",
     "typescript": "^6.0.3",
