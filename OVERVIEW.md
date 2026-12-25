@@ -28,6 +28,7 @@ Saved pin verification log: [`docs/pins-check.log`](docs/pins-check.log).
 | `tests/eip8141-claimkey.test.ts
 - `tests/eip8141-default-keyed.test.ts` — EIP-8141 PR 12975 default keyed account slots/selectors and PR 12999 two-tier gas caps` | EIP-8141 claim keys | Frame claim-key derivation and separation |
 | `tests/dual-package.test.ts` | Dual-package exports | ESM import and CJS require see the same API, and the browser bundle has no Node built-ins and stays under a size budget |
+| `tests/fork-recovery.test.ts` | Mainnet-fork recovery | Opt-in (`npm run test:fork`, needs anvil and a read-only RPC): 12 scheme 3 announcements over 2000+ mined blocks on a local anvil fork, recovered from empty state with keys alone; foreign keys recover 0 |
 | `tests/eip8141-elided-hash.test.ts` | EIP-8141 elided hashes | Proof-elided tx/sig preimages, wire flag validation, and fail-closed PROOF verifier guard |
 | `tests/hegota-devnet1-vectors.test.ts` | Hegota devnet-1 vectors | Cross-check wideSigHash, gas constants, and leanSPHINCS 6854B layout against tests-hegota-devnet@v1.0.0 |
 | `tests/eip8141.test.ts` | EIP-8141 frames | ML-DSA-44 and leanSPHINCS frame signing & encoding |
