@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+Fixed (address poisoning check)
+- Changed: `getCodeFromProvider` turned a `null` or malformed `eth_getCode` answer into `0x`, so `checkRecipientPoisoning` reported a recipient whose code was never read as one without a delegate, with no warning. It now throws. `0x` is still an account without code. Test: `tests/poisoning.test.ts`, fails on the old code.
+
 ## 0.4.0 (22 December 2026)
 
 Changed (ERC-8441 ML-KEM-1024 migration, ethereum/ERCs PR 2410 merged, breaking)

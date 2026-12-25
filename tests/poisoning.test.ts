@@ -51,8 +51,18 @@ describe('EIP-7702 address poisoning check', () => {
     expect(r.warning).toContain('EIP-7702');
   });
 
-  it('treats a null RPC result as no code', async () => {
-    const r = await checkRecipientPoisoning(RECIPIENT, getCodeFromProvider({ request: async () => null }));
+  it('throws on an eth_getCode answer that is not whole hex bytes, instead of reporting a clean recipient', async () => {
+    const truncated = '0xef01000bcbff74764ca86325f0a3acfc3ded47f2e7f9b';
+
+    for (const bad of [null, undefined, '', 'not hex', truncated, 0, {}]) {
+      await expect(checkRecipientPoisoning(RECIPIENT, getCodeFromProvider({ request: async () => bad }))).rejects.toThrow(
+        'eth_getCode returned no valid code',
+      );
+    }
+  });
+
+  it('accepts 0x from the provider as an account without code', async () => {
+    const r = await checkRecipientPoisoning(RECIPIENT, getCodeFromProvider({ request: async () => '0x' }));
     expect(r).toMatchObject({ code: '0x', delegate: null, knownPoisoning: false, warning: null });
   });
 
