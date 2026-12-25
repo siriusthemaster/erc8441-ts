@@ -37,6 +37,7 @@ Saved pin verification log: [`docs/pins-check.log`](docs/pins-check.log).
 | `tests/estimates.test.ts` | Cost estimates | Gas and calldata size estimates |
 | `tests/external-review.test.ts` | External review regressions | Edge cases raised in external protocol review |
 | `tests/gen-vectors.test.ts` | Vector generator | Deterministic `scheme3-v1.json` generation & sha256 check |
+| `tests/scheme3-vectors-expanded.test.ts` | Vector parity | `scheme3-v1.json` field parity, view-tag fast-skip, cross-chain dedup, malformed-input matrix (A-441) |
 | `tests/hash-length.test.ts` | View-tag hash length | View-tag truncation and collision bounds |
 | `tests/invalid-input.test.ts` | Negative inputs | Strict rejection of malformed bytes, points, and lengths |
 | `tests/kem.test.ts` | ML-KEM-768 | ACVP and roundtrip encaps/decaps checks |
@@ -63,3 +64,4 @@ Saved pin verification log: [`docs/pins-check.log`](docs/pins-check.log).
 | `tests/vector-generator-complete.test.ts` | Vector completeness | Ensures all vector sections are emitted |
 | `tests/verifier-pin.test.ts` | Verifier pin | Address + codehash + parameter-set pinning |
 | `tests/verify-pins.test.ts` | Pin integrity | Runs `scripts/verify-pins.mjs` and checks `OVERVIEW.md` coverage |
+| `tests/fork/recovery.fork.test.ts` | Recovery from empty state (A-438) | Local anvil mainnet fork, 2000+ blocks of scheme 3 announcements; the 24-word backup and account alone restore the keys and recover every payment to the receiver; a foreign wallet recovers 0. Opt in with `npm run test:fork` (needs anvil), skipped by plain `npm test` |

@@ -33,6 +33,7 @@
   },
   "scripts": {
     "test": "vitest run",
+    "test:fork": "RUN_FORK=1 vitest run tests/fork",
     "conformance": "node conformance/run.ts",
     "spec-trace": "node conformance/spec-trace/generate.ts",
     "known-answers": "node conformance/known-answers.ts",
