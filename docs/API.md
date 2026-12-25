@@ -2237,7 +2237,7 @@ A `GetCode` backed by an EIP-1193 provider.
 function getCodeFromProvider(provider: Eip1193Like): GetCode;
 ```
 
-- Throws: nothing itself. The returned function passes on a failed provider request.
+- Throws: nothing itself. The returned function passes on a failed provider request, and throws an `Error` when the answer is not whole hex bytes (`null`, for example). `0x` is an account without code.
 - Scheme: none
 
 ### `parseDelegation`
