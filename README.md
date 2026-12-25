@@ -241,9 +241,10 @@ Experimental: the EIP is a draft with gas TBD and is on no network. The ERC-8543
 
 ## Deployments
 
-This package deploys no contracts of its own. It builds calldata for, and reads, the singletons below. Same address on every chain listed. One row per contract, each with its verified code on the block explorer and its source on Sourcify. Checked on 12 Dec 2026 against the Sourcify v2 API, the Etherscan v2 `getsourcecode` API and `eth_getCode`; "not confirmed" means the explorer API gave no answer for that chain on our plan; the code is present there by `eth_getCode` and Sourcify has an exact match.
+This package deploys no contracts. It builds calldata for, and reads, the singletons below. Same address on every chain listed. The table lists only contracts verified on both an Etherscan family explorer and Sourcify, one row per network, each with its Etherscan link and its Sourcify link for the same address. `node scripts/check-doc-links.mjs` (part of `npm test`) fails if a row loses either link, if a link has the wrong URL format, chain or host, or if the two links name different addresses. First checked on 12 Dec 2026. Rechecked on 25 Dec 2026: every row against the Sourcify v2 API, and every row except Arbitrum One ERC-8543 against the Etherscan v2 `getsourcecode` API (that one call hit the API rate limit, so its Arbiscan status rests on the 12 Dec check).
 
-| Network | Contract | Address | Explorer | Sourcify |
+<!-- verified-contracts:start -->
+| Network | Contract | Address | Etherscan | Sourcify |
 | --- | --- | --- | --- | --- |
 | Ethereum | ERC-5564 Announcer | `0x55649E01B5Df198D18D95b5cc5051630cfD45564` | [Etherscan](https://etherscan.io/address/0x55649E01B5Df198D18D95b5cc5051630cfD45564#code) verified | [Sourcify](https://repo.sourcify.dev/1/0x55649E01B5Df198D18D95b5cc5051630cfD45564) match |
 | Ethereum | ERC-6538 Registry | `0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538` | [Etherscan](https://etherscan.io/address/0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538#code) verified | [Sourcify](https://repo.sourcify.dev/1/0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538) match |
@@ -252,13 +253,15 @@ This package deploys no contracts of its own. It builds calldata for, and reads,
 | Sepolia | ERC-6538 Registry | `0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538` | [Etherscan](https://sepolia.etherscan.io/address/0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538#code) verified | [Sourcify](https://repo.sourcify.dev/11155111/0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538) match |
 | Base | ERC-5564 Announcer | `0x55649E01B5Df198D18D95b5cc5051630cfD45564` | [Basescan](https://basescan.org/address/0x55649E01B5Df198D18D95b5cc5051630cfD45564#code) verified | [Sourcify](https://repo.sourcify.dev/8453/0x55649E01B5Df198D18D95b5cc5051630cfD45564) match |
 | Base | ERC-6538 Registry | `0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538` | [Basescan](https://basescan.org/address/0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538#code) verified | [Sourcify](https://repo.sourcify.dev/8453/0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538) match |
-| Base | ERC-8543 PQRecoveryRegistry | `0x0000000000002128fD14004c9f5EA831e93f2022` | [Basescan](https://basescan.org/address/0x0000000000002128fD14004c9f5EA831e93f2022#code) not confirmed | [Sourcify](https://repo.sourcify.dev/8453/0x0000000000002128fD14004c9f5EA831e93f2022) exact match |
 | Arbitrum One | ERC-5564 Announcer | `0x55649E01B5Df198D18D95b5cc5051630cfD45564` | [Arbiscan](https://arbiscan.io/address/0x55649E01B5Df198D18D95b5cc5051630cfD45564#code) verified | [Sourcify](https://repo.sourcify.dev/42161/0x55649E01B5Df198D18D95b5cc5051630cfD45564) match |
 | Arbitrum One | ERC-6538 Registry | `0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538` | [Arbiscan](https://arbiscan.io/address/0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538#code) verified | [Sourcify](https://repo.sourcify.dev/42161/0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538) match |
 | Arbitrum One | ERC-8543 PQRecoveryRegistry | `0x0000000000002128fD14004c9f5EA831e93f2022` | [Arbiscan](https://arbiscan.io/address/0x0000000000002128fD14004c9f5EA831e93f2022#code) verified | [Sourcify](https://repo.sourcify.dev/42161/0x0000000000002128fD14004c9f5EA831e93f2022) exact match |
 | OP Mainnet | ERC-5564 Announcer | `0x55649E01B5Df198D18D95b5cc5051630cfD45564` | [OP Etherscan](https://optimistic.etherscan.io/address/0x55649E01B5Df198D18D95b5cc5051630cfD45564#code) verified | [Sourcify](https://repo.sourcify.dev/10/0x55649E01B5Df198D18D95b5cc5051630cfD45564) match |
 | OP Mainnet | ERC-6538 Registry | `0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538` | [OP Etherscan](https://optimistic.etherscan.io/address/0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538#code) verified | [Sourcify](https://repo.sourcify.dev/10/0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538) match |
 | OP Mainnet | ERC-8543 PQRecoveryRegistry | `0x0000000000002128fD14004c9f5EA831e93f2022` | [OP Etherscan](https://optimistic.etherscan.io/address/0x0000000000002128fD14004c9f5EA831e93f2022#code) verified | [Sourcify](https://repo.sourcify.dev/10/0x0000000000002128fD14004c9f5EA831e93f2022) exact match |
+<!-- verified-contracts:end -->
+
+Named but not in the table: ERC-8543 PQRecoveryRegistry `0x0000000000002128fD14004c9f5EA831e93f2022` on Base has an exact match on [Sourcify](https://repo.sourcify.dev/8453/0x0000000000002128fD14004c9f5EA831e93f2022), but Basescan reports its source as not verified (Etherscan v2 API, chain id 8453, 25 Dec 2026), so it has no verified pair.
 
 ERC-8543 has no deployment on Sepolia (no code at the address, checked 12 Dec 2026). Check the runtime code hash `ERC8543_CODE_HASH` before trusting the registry on any chain: `node scripts/check-erc8543-mainnet.ts`.
 
@@ -329,6 +332,17 @@ No network and no secrets. The suite is 556 passed and 1 skipped across 41 files
 | `tests/key-validation.test.ts` | `section-2.json` V3-01 seed: meta-address, scanner and spend paths reject bad tags, points off the curve, a failing encapsulation key, and wrong lengths |
 
 `tests/vectors/` holds copies. `section-*.json` come from `ethereum/ERCs` `assets/erc-8441/vectors` (CC0). `invalid-input.json` is generated from V3-09 and known-answer KA-A0. `ml-kem-768-acvp.json` is the subset of NIST ACVP-Server data vendored by the Rust reference's `vectors/tier1`. `retired-suite.json` pins a deterministic late schemeId 3 payment. `stale-meta.json` pins a payment to a rotated-away meta-address. `poisoning.json` pins EIP-7702 code cases for the two delegates from the Ethereum Magicians report. `erc8543-backup.json` copies the ERC-8543 test cases from `ethereum/ERCs` PR 2313 (CC0) and adds this package's scheme 3 outputs for the same seed.
+
+## What proofs and tests do not cover
+
+Every check in this repository has limits. A green CI run means the checks below passed, not that the package is correct or safe. No external audit has been done.
+
+- **Unit tests** (`npm test`, vitest). They run offline against copies of the vectors in `tests/vectors/`. If the ERC text or its upstream vectors change, these tests still pass until the copies are updated. They trust `@noble/post-quantum`, `@noble/curves` and `@noble/hashes` for the primitives and do not test them beyond the vendored NIST ACVP cases. They measure no timing, so constant time and side channels are not checked. RPC answers are mocked (EIP-1193 `eth_getCode` and `eth_call`), so real provider behavior, rate limits and reorgs are not tested.
+- **Conformance suite** (`npm run conformance`, 19 cases). It compares bytes for fixed inputs. An implementation that passes 19/19 can still be wrong on inputs outside those cases. It does not look at key storage, the quality of the randomness, or side channels. Passing it is not a certification.
+- **Anvil fork.** This repository runs no anvil fork tests. The fork gas rows under [Measured gas](#measured-gas-receipt) come from pq-measure runs (commit f97d4b8) on a fork of Ethereum mainnet at block 26,557,484. They do not exercise later chain state, other chains, the public mempool or a reorg. The metadata race described in the API section (another sender copies a pending announcement with different metadata) is handled in code and unit tests, never on a chain.
+- **Invariant and property tests.** `tests/soundness.test.ts` covers the invariants listed in [`SOUNDNESS.md`](SOUNDNESS.md), and the seeded fast-check and round trip tests (`tests/differential.test.ts`, `tests/differential.scheme3.test.ts`, `tests/roundtrip.property.test.ts`) sample random inputs. They run a bounded number of cases from fixed seeds, so they are not exhaustive and a bug that needs rare inputs can pass. They assume ML-KEM-768 and secp256k1 are hard; they do not test those assumptions.
+- **Formal checks.** This repository has no machine-checked proof of the package or of ERC-8441. The spec-trace vectors in `conformance/spec-trace/` are inputs for Lean or other formal work; replaying them shows this code matches the trace, not that the scheme is secure.
+- **Not covered by any check here.** The spend path: one-time addresses are secp256k1, so spending is ECDSA and not post-quantum. Whether the registry or RPC answer a payer reads is honest (see the threat model in `SOUNDNESS.md`). The code of the deployed contracts below, which other teams wrote and which this repository only calls. Leaked or badly generated seeds in the wallet that uses this package.
 
 ## KEM agility
 

@@ -4,6 +4,8 @@ What this package promises for ERC-8441 scheme 3 (schemeId 3: ML-KEM-768 plus se
 
 Run it: `npx vitest run tests/soundness.test.ts` (22 tests, about 2 seconds). Every test name starts with its invariant id.
 
+What the unit, conformance, anvil fork, invariant and formal checks do not cover is listed in the README section [What proofs and tests do not cover](README.md#what-proofs-and-tests-do-not-cover).
+
 ## Notation
 
 `ss = SHA3-256(DS || ss_ec || ss_pq || epk || ct || viewing_pk_ec || ek)` (section 1.1). `H(ss) = SHA256("pq-stealth/offset/v1" || ss)` read as a scalar, only if it lies in 1..n-1. `stealth_pk = spending_pk + H(ss)G`, `stealth_sk = (spending_sk + H(ss)) mod n`. `view_tag = first byte of a hash of ss`.

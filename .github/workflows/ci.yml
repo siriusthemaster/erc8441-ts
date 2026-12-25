@@ -37,3 +37,6 @@ jobs:
 
       - name: API docs match the exports
         run: node scripts/check-api-docs.mjs
+
+      - name: Proof limits section and paired explorer links
+        run: node scripts/check-doc-links.mjs
