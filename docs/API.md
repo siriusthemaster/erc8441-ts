@@ -3784,3 +3784,126 @@ function protocolProofFloorGas(proofBytes: number): number;
 
 - Throws: `invalid-length`.
 - Scheme: none
+
+
+## Privacy browser storage guards
+
+### `safeLocalStorage`
+
+Wraps `localStorage`, or an explicit `SyncStorageLike`, in try/catch and falls back to an in-memory `Map` when the backing store is missing or throws. Safe when reading `globalThis.localStorage` itself throws `SecurityError`, as privacy browsers, private windows and sandboxed iframes can do. Writes are also kept in memory, so a later read still returns a value written before the fallback.
+
+```ts
+function safeLocalStorage(backing?: SyncStorageLike | null): SafeSyncStorage;
+```
+
+- Throws: nothing. Storage failures switch the wrapper to the in-memory fallback.
+- Scheme: none
+
+### `safeIndexedDB`
+
+Wraps IndexedDB key-value access in try/catch and falls back to an in-memory `Map` when `indexedDB` is missing, `open()` fails, or a transaction fails. Safe when reading `globalThis.indexedDB` throws `SecurityError`. Defaults are database `erc8441-ts` and object store `kv`.
+
+```ts
+function safeIndexedDB(opts?: SafeIndexedDBOptions): SafeAsyncStorage;
+```
+
+- Throws: nothing. Storage failures switch the wrapper to the in-memory fallback.
+- Scheme: none
+
+### `guardStorage`
+
+Wraps any synchronous or asynchronous key-value storage in try/catch and falls back to an in-memory `Map` when `get`, `set` or `delete` throws or rejects.
+
+```ts
+function guardStorage(storage: AsyncStorageLike): SafeAsyncStorage;
+```
+
+- Throws: nothing. Storage failures switch the wrapper to the in-memory fallback.
+- Scheme: none
+
+### `SyncStorageLike`
+
+The `localStorage` methods used by `safeLocalStorage`.
+
+```ts
+type SyncStorageLike = {
+    getItem(key: string): string | null;
+    setItem(key: string, value: string): void;
+    removeItem(key: string): void;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `SafeSyncStorage`
+
+A `SyncStorageLike` plus `isUsingFallback()`, which is true once a storage access failed or no backing storage was available.
+
+```ts
+type SafeSyncStorage = SyncStorageLike & {
+    isUsingFallback(): boolean;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `AsyncStorageLike`
+
+A synchronous or asynchronous key-value store accepted by `guardStorage`. `delete` is optional.
+
+```ts
+type AsyncStorageLike = {
+    get(key: string): string | null | undefined | Promise<string | null | undefined>;
+    set(key: string, value: string): void | Promise<void>;
+    delete?(key: string): void | Promise<void>;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `SafeAsyncStorage`
+
+The asynchronous store returned by `guardStorage` and `safeIndexedDB`. `isUsingFallback()` is true once the wrapper has switched to its in-memory `Map`.
+
+```ts
+type SafeAsyncStorage = {
+    get(key: string): Promise<string | null>;
+    set(key: string, value: string): Promise<void>;
+    delete(key: string): Promise<void>;
+    isUsingFallback(): boolean;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `IndexedDBFactoryLike`
+
+The `indexedDB.open` surface used by `safeIndexedDB`.
+
+```ts
+type IndexedDBFactoryLike = {
+    open(name: string, version?: number): MinimalIDBOpenRequest;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `SafeIndexedDBOptions`
+
+Options for `safeIndexedDB`. `factory` overrides the guarded `globalThis.indexedDB`, including `null` to force the in-memory fallback.
+
+```ts
+type SafeIndexedDBOptions = {
+    dbName?: string;
+    storeName?: string;
+    factory?: IndexedDBFactoryLike | null;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
