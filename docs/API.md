@@ -3784,3 +3784,221 @@ function protocolProofFloorGas(proofBytes: number): number;
 
 - Throws: `invalid-length`.
 - Scheme: none
+
+
+## Privacy browser storage guards
+
+### `safeLocalStorage`
+
+Wraps `localStorage`, or an explicit `SyncStorageLike`, in try/catch and falls back to an in-memory `Map` when the backing store is missing or throws. Safe when reading `globalThis.localStorage` itself throws `SecurityError`, as privacy browsers, private windows and sandboxed iframes can do. Writes are also kept in memory, so a later read still returns a value written before the fallback.
+
+```ts
+function safeLocalStorage(backing?: SyncStorageLike | null): SafeSyncStorage;
+```
+
+- Throws: nothing. Storage failures switch the wrapper to the in-memory fallback.
+- Scheme: none
+
+### `safeIndexedDB`
+
+Wraps IndexedDB key-value access in try/catch and falls back to an in-memory `Map` when `indexedDB` is missing, `open()` fails, or a transaction fails. Safe when reading `globalThis.indexedDB` throws `SecurityError`. Defaults are database `erc8441-ts` and object store `kv`.
+
+```ts
+function safeIndexedDB(opts?: SafeIndexedDBOptions): SafeAsyncStorage;
+```
+
+- Throws: nothing. Storage failures switch the wrapper to the in-memory fallback.
+- Scheme: none
+
+### `guardStorage`
+
+Wraps any synchronous or asynchronous key-value storage in try/catch and falls back to an in-memory `Map` when `get`, `set` or `delete` throws or rejects.
+
+```ts
+function guardStorage(storage: AsyncStorageLike): SafeAsyncStorage;
+```
+
+- Throws: nothing. Storage failures switch the wrapper to the in-memory fallback.
+- Scheme: none
+
+### `SyncStorageLike`
+
+The `localStorage` methods used by `safeLocalStorage`.
+
+```ts
+type SyncStorageLike = {
+    getItem(key: string): string | null;
+    setItem(key: string, value: string): void;
+    removeItem(key: string): void;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `SafeSyncStorage`
+
+A `SyncStorageLike` plus `isUsingFallback()`, which is true once a storage access failed or no backing storage was available.
+
+```ts
+type SafeSyncStorage = SyncStorageLike & {
+    isUsingFallback(): boolean;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `AsyncStorageLike`
+
+A synchronous or asynchronous key-value store accepted by `guardStorage`. `delete` is optional.
+
+```ts
+type AsyncStorageLike = {
+    get(key: string): string | null | undefined | Promise<string | null | undefined>;
+    set(key: string, value: string): void | Promise<void>;
+    delete?(key: string): void | Promise<void>;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `SafeAsyncStorage`
+
+The asynchronous store returned by `guardStorage` and `safeIndexedDB`. `isUsingFallback()` is true once the wrapper has switched to its in-memory `Map`.
+
+```ts
+type SafeAsyncStorage = {
+    get(key: string): Promise<string | null>;
+    set(key: string, value: string): Promise<void>;
+    delete(key: string): Promise<void>;
+    isUsingFallback(): boolean;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `IndexedDBFactoryLike`
+
+The `indexedDB.open` surface used by `safeIndexedDB`.
+
+```ts
+type IndexedDBFactoryLike = {
+    open(name: string, version?: number): MinimalIDBOpenRequest;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `SafeIndexedDBOptions`
+
+Options for `safeIndexedDB`. `factory` overrides the guarded `globalThis.indexedDB`, including `null` to force the in-memory fallback.
+
+```ts
+type SafeIndexedDBOptions = {
+    dbName?: string;
+    storeName?: string;
+    factory?: IndexedDBFactoryLike | null;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+## PQ stealth account derivation
+
+### `VERIFIED_PQ_DEPLOYMENTS`
+
+Pinned chainId to `{ registryAddress, configHash }` map required before deriving or displaying a PQ stealth receive meta-address.
+
+```ts
+const VERIFIED_PQ_DEPLOYMENTS: Readonly<Record<number, Readonly<{
+    registryAddress: string;
+    configHash: string;
+}>>>;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: 3
+
+### `EPH_PQ_SNAP_MANIFEST`
+
+Local-only MetaMask Snap manifest for ERC-8441 PQ stealth receive derivation (explicitly without network access endowment).
+
+```ts
+const EPH_PQ_SNAP_MANIFEST: {
+    readonly version: "0.1.0";
+    readonly proposedName: "ephemeral PQ Stealth Receive";
+    readonly description: "Local-only ERC-8441 post-quantum stealth receive derivation and view-key compliance export.";
+    readonly initialPermissions: {
+        readonly snap_dialog: {};
+        readonly snap_getBip32Entropy: readonly [{
+            readonly path: readonly ["m", "44'", "60'"];
+            readonly curve: "secp256k1";
+        }];
+    };
+    readonly rpcMethods: readonly ["eph_getPqStealthMetaAddress", "eph_verifyDeploymentConfig", "eph_exportViewProof"];
+};
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: 3
+
+### `verifyDeploymentConfig`
+
+Verifies `chainId`, `registryAddress`, and `configHash` against `VERIFIED_PQ_DEPLOYMENTS` before any stealth receive address may be derived or displayed.
+
+```ts
+function verifyDeploymentConfig(cfg: VerifiedDeploymentConfig): void;
+```
+
+- Throws: `Error` when `chainId`, `registryAddress`, or `configHash` does not match a pinned deployment.
+- Scheme: 3
+
+### `derivePqStealthMetaAddress`
+
+Pure local deterministic ERC-8441 PQ stealth receive meta-address derivation with zero outbound I/O, storage writes, or clipboard writes.
+
+```ts
+function derivePqStealthMetaAddress(masterSeedHex: string, accountIndex: number, cfg: VerifiedDeploymentConfig): PqStealthMetaAddress;
+```
+
+- Throws: `Error` on unverified deployment config, malformed `masterSeedHex`, or negative/non-integer `accountIndex`.
+- Scheme: 3
+
+### `VerifiedDeploymentConfig`
+
+Pinned chain and deployment configuration passed to `verifyDeploymentConfig` and `derivePqStealthMetaAddress`.
+
+```ts
+interface VerifiedDeploymentConfig {
+    chainId: number;
+    registryAddress: string;
+    schemeId: 8441 | 8442;
+    configHash: string;
+}
+```
+
+- Throws: nothing, it is a type.
+- Scheme: 3
+
+### `PqStealthMetaAddress`
+
+Result of `derivePqStealthMetaAddress`, containing the stealth URI, commitment, view tag key, and PQ security boundary notice.
+
+```ts
+interface PqStealthMetaAddress {
+    uri: string;
+    chainId: number;
+    schemeId: 8441 | 8442;
+    kemReceiveKeyCommitment: string;
+    viewTagKey: string;
+    pqBoundaryNotice: string;
+}
+```
+
+- Throws: nothing, it is a type.
+- Scheme: 3

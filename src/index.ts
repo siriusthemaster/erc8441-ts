@@ -275,3 +275,14 @@ export {
   verifyDeploymentConfig,
 } from './pq-stealth-accounts.ts';
 export type { PqStealthMetaAddress, VerifiedDeploymentConfig } from './pq-stealth-accounts.ts';
+
+export { guardStorage, safeIndexedDB, safeLocalStorage } from './safeStorage.ts';
+export type {
+  AsyncStorageLike,
+  IndexedDBFactoryLike,
+  SafeAsyncStorage,
+  SafeIndexedDBOptions,
+  SafeSyncStorage,
+  SyncStorageLike,
+} from './safeStorage.ts';
+
