@@ -50,6 +50,7 @@ Saved pin verification log: [`docs/pins-check.log`](docs/pins-check.log).
 | `tests/pq-160.test.ts` | 160-bit PQ profile | 160-bit security level parameter checks |
 | `tests/privacy.test.ts` | Privacy invariants | Unlinkability and view-tag leakage bounds |
 | `tests/receiver.test.ts` | Receiver handle | Key-holding receiver lifecycle and `close()` |
+| `tests/regression-hex-multicall-lock-fork.test.ts` | Input and batch regressions | Odd-length hex rejected, string schemeId/chainId never read as a number, failed scheme read reported in `errors` with its cursor kept, per-chain dedup keys |
 | `tests/retired-suite.test.ts` | Retired suites | Downgrade and retired suite rejection |
 | `tests/roundtrip.property.test.ts` | Property tests | `fast-check` randomized send/scan/spend roundtrips |
 | `tests/scanner.test.ts` | Scanner | Batch announcement scanning and filtering |
