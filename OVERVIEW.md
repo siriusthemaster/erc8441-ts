@@ -64,5 +64,6 @@ Saved pin verification log: [`docs/pins-check.log`](docs/pins-check.log).
 | `tests/vector-generator-complete.test.ts` | Vector completeness | Ensures all vector sections are emitted |
 | `tests/verifier-pin.test.ts` | Verifier pin | Address + codehash + parameter-set pinning |
 | `tests/safe-storage.test.ts` | Privacy-browser storage guards | `try/catch` wrappers for `localStorage`, `indexedDB`, and async storage with in-memory fallback |
+| `tests/safe-storage-regression.test.ts` | Storage guards after a failure | Saved values stay readable after a failed write, no writes after the first failure, IndexedDB commit aborts |
 | `tests/verify-pins.test.ts` | Pin integrity | Runs `scripts/verify-pins.mjs` and checks `OVERVIEW.md` coverage |
 | `tests/pq-stealth-accounts.test.ts` | ERC-8441 PQ stealth accounts | PR #494 zero-I/O derivation, verified deployment config gate, and PQ receive boundary checks |
