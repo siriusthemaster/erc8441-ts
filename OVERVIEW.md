@@ -62,4 +62,5 @@ Saved pin verification log: [`docs/pins-check.log`](docs/pins-check.log).
 | `tests/stale-meta.test.ts` | Stale meta-address | Detection of stale/rotated recipient keys |
 | `tests/vector-generator-complete.test.ts` | Vector completeness | Ensures all vector sections are emitted |
 | `tests/verifier-pin.test.ts` | Verifier pin | Address + codehash + parameter-set pinning |
+| `tests/safe-storage.test.ts` | Privacy-browser storage guards | `try/catch` wrappers for `localStorage`, `indexedDB`, and async storage with in-memory fallback |
 | `tests/verify-pins.test.ts` | Pin integrity | Runs `scripts/verify-pins.mjs` and checks `OVERVIEW.md` coverage |

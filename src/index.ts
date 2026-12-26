@@ -268,3 +268,13 @@ export {
   validateFrameTxGasLimits,
 } from './eip8141.ts';
 export type { FrameGasLimitEntry, FrameTxGasLimitCheck, FrameTxGasLimitInput } from './eip8141.ts';
+
+export { guardStorage, safeIndexedDB, safeLocalStorage } from './safeStorage.ts';
+export type {
+  AsyncStorageLike,
+  IndexedDBFactoryLike,
+  SafeAsyncStorage,
+  SafeIndexedDBOptions,
+  SafeSyncStorage,
+  SyncStorageLike,
+} from './safeStorage.ts';
