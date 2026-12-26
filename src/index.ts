@@ -268,6 +268,13 @@ export {
   validateFrameTxGasLimits,
 } from './eip8141.ts';
 export type { FrameGasLimitEntry, FrameTxGasLimitCheck, FrameTxGasLimitInput } from './eip8141.ts';
+export {
+  derivePqStealthMetaAddress,
+  EPH_PQ_SNAP_MANIFEST,
+  VERIFIED_PQ_DEPLOYMENTS,
+  verifyDeploymentConfig,
+} from './pq-stealth-accounts.ts';
+export type { PqStealthMetaAddress, VerifiedDeploymentConfig } from './pq-stealth-accounts.ts';
 
 export { guardStorage, safeIndexedDB, safeLocalStorage } from './safeStorage.ts';
 export type {
@@ -278,3 +285,4 @@ export type {
   SafeSyncStorage,
   SyncStorageLike,
 } from './safeStorage.ts';
+

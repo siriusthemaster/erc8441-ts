@@ -3907,3 +3907,98 @@ type SafeIndexedDBOptions = {
 
 - Throws: nothing, it is a type.
 - Scheme: none
+
+## PQ stealth account derivation
+
+### `VERIFIED_PQ_DEPLOYMENTS`
+
+Pinned chainId to `{ registryAddress, configHash }` map required before deriving or displaying a PQ stealth receive meta-address.
+
+```ts
+const VERIFIED_PQ_DEPLOYMENTS: Readonly<Record<number, Readonly<{
+    registryAddress: string;
+    configHash: string;
+}>>>;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: 3
+
+### `EPH_PQ_SNAP_MANIFEST`
+
+Local-only MetaMask Snap manifest for ERC-8441 PQ stealth receive derivation (explicitly without network access endowment).
+
+```ts
+const EPH_PQ_SNAP_MANIFEST: {
+    readonly version: "0.1.0";
+    readonly proposedName: "ephemeral PQ Stealth Receive";
+    readonly description: "Local-only ERC-8441 post-quantum stealth receive derivation and view-key compliance export.";
+    readonly initialPermissions: {
+        readonly snap_dialog: {};
+        readonly snap_getBip32Entropy: readonly [{
+            readonly path: readonly ["m", "44'", "60'"];
+            readonly curve: "secp256k1";
+        }];
+    };
+    readonly rpcMethods: readonly ["eph_getPqStealthMetaAddress", "eph_verifyDeploymentConfig", "eph_exportViewProof"];
+};
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: 3
+
+### `verifyDeploymentConfig`
+
+Verifies `chainId`, `registryAddress`, and `configHash` against `VERIFIED_PQ_DEPLOYMENTS` before any stealth receive address may be derived or displayed.
+
+```ts
+function verifyDeploymentConfig(cfg: VerifiedDeploymentConfig): void;
+```
+
+- Throws: `Error` when `chainId`, `registryAddress`, or `configHash` does not match a pinned deployment.
+- Scheme: 3
+
+### `derivePqStealthMetaAddress`
+
+Pure local deterministic ERC-8441 PQ stealth receive meta-address derivation with zero outbound I/O, storage writes, or clipboard writes.
+
+```ts
+function derivePqStealthMetaAddress(masterSeedHex: string, accountIndex: number, cfg: VerifiedDeploymentConfig): PqStealthMetaAddress;
+```
+
+- Throws: `Error` on unverified deployment config, malformed `masterSeedHex`, or negative/non-integer `accountIndex`.
+- Scheme: 3
+
+### `VerifiedDeploymentConfig`
+
+Pinned chain and deployment configuration passed to `verifyDeploymentConfig` and `derivePqStealthMetaAddress`.
+
+```ts
+interface VerifiedDeploymentConfig {
+    chainId: number;
+    registryAddress: string;
+    schemeId: 8441 | 8442;
+    configHash: string;
+}
+```
+
+- Throws: nothing, it is a type.
+- Scheme: 3
+
+### `PqStealthMetaAddress`
+
+Result of `derivePqStealthMetaAddress`, containing the stealth URI, commitment, view tag key, and PQ security boundary notice.
+
+```ts
+interface PqStealthMetaAddress {
+    uri: string;
+    chainId: number;
+    schemeId: 8441 | 8442;
+    kemReceiveKeyCommitment: string;
+    viewTagKey: string;
+    pqBoundaryNotice: string;
+}
+```
+
+- Throws: nothing, it is a type.
+- Scheme: 3
