@@ -21,20 +21,20 @@ import { viewTag } from '../src/offset.ts';
 const doc = readFileSync(new URL('../docs/SECURITY-LEVEL-160.md', import.meta.url), 'utf8');
 
 describe('160-bit security table matches the code', () => {
-  it('ML-KEM-768 sizes behind rows 2 and 3', () => {
-    expect(EK_LENGTH).toBe(1184);
-    expect(CT_LENGTH).toBe(1088);
-    expect(ML_KEM_768.encapsulationKeyLength).toBe(EK_LENGTH);
-    expect(ML_KEM_768.ciphertextLength).toBe(CT_LENGTH);
+  it('ML-KEM-1024 sizes behind schemeId 3 (PR #2410)', () => {
+    expect(EK_LENGTH).toBe(1568);
+    expect(CT_LENGTH).toBe(1568);
+    expect(ML_KEM_1024.encapsulationKeyLength).toBe(EK_LENGTH);
+    expect(ML_KEM_1024.ciphertextLength).toBe(CT_LENGTH);
     expect(META_ADDRESS_LENGTH).toBe(33 + 33 + EK_LENGTH);
     expect(EPHEMERAL_PUBKEY_LENGTH).toBe(33 + CT_LENGTH);
   });
 
-  it('ML-KEM-1024 cost in row 3 (ek, ct, meta-address and ephemeralPubKey)', () => {
-    expect(ML_KEM_1024.encapsulationKeyLength).toBe(1568);
-    expect(ML_KEM_1024.ciphertextLength).toBe(1568);
-    expect(ML_KEM_1024.encapsulationKeyLength - EK_LENGTH).toBe(384);
-    expect(ML_KEM_1024.ciphertextLength - CT_LENGTH).toBe(480);
+  it('ML-KEM-1024 cost vs ML-KEM-768 in row 3 (ek, ct, meta-address and ephemeralPubKey)', () => {
+    expect(ML_KEM_768.encapsulationKeyLength).toBe(1184);
+    expect(ML_KEM_768.ciphertextLength).toBe(1088);
+    expect(ML_KEM_1024.encapsulationKeyLength - ML_KEM_768.encapsulationKeyLength).toBe(384);
+    expect(ML_KEM_1024.ciphertextLength - ML_KEM_768.ciphertextLength).toBe(480);
     expect(33 + 33 + ML_KEM_1024.encapsulationKeyLength).toBe(1634);
     expect(33 + ML_KEM_1024.ciphertextLength).toBe(1601);
     for (const s of ['1568 B (+384 vs 1184)', '1568 B (+480 vs 1088)', '1634 B', '1601 B']) expect(doc).toContain(s);
@@ -45,11 +45,11 @@ describe('160-bit security table matches the code', () => {
     expect(MLDSA44_SIG_LENGTH).toBe(2420);
   });
 
-  it('row 13: leanSPHINCS constants are the 144-bit set (18-byte hashes), not the 160-bit one', () => {
-    expect(LEANSPHINCS_PK_LENGTH).toBe(36);
-    expect(LEANSPHINCS_PK_LENGTH / 2 * 8).toBe(144);
-    expect(LEANSPHINCS_SIG_LENGTH).toBe(5646);
-    expect(doc).toContain('36-byte pk, 5646-byte signature');
+  it('row 13: leanSPHINCS constants match Hegota devnet-1 (20-byte hashes, 40B pk, 6772B sig)', () => {
+    expect(LEANSPHINCS_PK_LENGTH).toBe(40);
+    expect(LEANSPHINCS_PK_LENGTH / 2 * 8).toBe(160);
+    expect(LEANSPHINCS_SIG_LENGTH).toBe(6772);
+    expect(doc).toContain('40-byte pk, 6772-byte signature');
   });
 
   it('rows 12 and 13 status: 160-bit sets are the default, the old ones are opt-in', () => {
@@ -59,7 +59,7 @@ describe('160-bit security table matches the code', () => {
     expect(MLDSA65_PK_LENGTH - MLDSA44_PK_LENGTH).toBe(640);
     expect(MLDSA65_SIG_LENGTH - MLDSA44_SIG_LENGTH).toBe(889);
     expect(PQ_FRAME_SCHEMES['ml-dsa-44'].meets160).toBe(false);
-    expect(PQ_FRAME_SCHEMES.leansphincs.meets160).toBe(false);
+    expect(PQ_FRAME_SCHEMES.leansphincs.meets160).toBe(true);
     for (const s of ['pk 1952 B (+640)', 'signature 3309 B (+889)', '40-byte pk, 6772-byte signature', 'allowBelow160']) expect(doc).toContain(s);
     const note = readFileSync(new URL('../docs/SCHEME3-160.md', import.meta.url), 'utf8');
     expect(note).toContain('30775/6');

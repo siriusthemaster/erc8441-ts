@@ -174,6 +174,43 @@ type KeyGenOutput = {
 - Throws: nothing, it is a type.
 - Scheme: 3
 
+### `encodeTrackingKey`
+
+Serialize a scheme 3 tracking key as exactly 96 bytes: `viewing_ec(32) || d(32) || z(32)` (ERC-8441 section 2.1).
+
+```ts
+function encodeTrackingKey(parts: TrackingKey): Uint8Array;
+```
+
+- Throws: `invalid-length`, `invalid-scalar`.
+- Scheme: 3
+
+### `decodeTrackingKey`
+
+Parse a 96-byte scheme 3 tracking key into `{ viewingKey, d, z }` (`viewing_ec || d || z`, ERC-8441 section 2.1).
+
+```ts
+function decodeTrackingKey(trackingKey: Uint8Array): TrackingKey;
+```
+
+- Throws: `invalid-length`, `invalid-scalar`.
+- Scheme: 3
+
+### `TrackingKey`
+
+Decoded 96-byte scheme 3 tracking key: `viewing_ec(32) || d(32) || z(32)`.
+
+```ts
+type TrackingKey = {
+    viewingKey: Uint8Array;
+    d: Uint8Array;
+    z: Uint8Array;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: 3
+
 ## KEM
 
 ### `isValidEncapsulationKey`
@@ -576,6 +613,17 @@ function createScanner(trackingKey: Uint8Array, spendingPublicKey: Uint8Array, s
 - Throws: `invalid-length`, `invalid-scalar`, `invalid-point`.
 - Scheme: 3
 
+### `normalizeChainId`
+
+A `chainId` as a bigint, or `null` when it is not a uint256: NaN, Infinity, a fraction, a negative or an unsafe integer number, or a bigint outside 0 to 2^256 - 1.
+
+```ts
+function normalizeChainId(value: unknown): bigint | null;
+```
+
+- Throws: nothing.
+- Scheme: none
+
 ### `normalizeSchemeId`
 
 A `schemeId` as a bigint, or `null` when it is not a uint256: NaN, Infinity, a fraction, a negative or an unsafe integer number, or a bigint outside 0 to 2^256 - 1. Values that come from JSON can be any of these, so scanning treats them as a skip instead of letting `BigInt()` throw.
@@ -616,6 +664,7 @@ One announcement as the scanners take it.
 ```ts
 type AnnouncementFields = {
     schemeId?: number | bigint;
+    chainId?: number | bigint;
     caller?: string | Uint8Array;
     stealthAddress: string | Uint8Array;
     ephemeralPubKey: Uint8Array;
@@ -632,6 +681,7 @@ A payment the scanner found. `sharedSecret` is secret.
 
 ```ts
 type Match = {
+    chainId?: bigint;
     stealthAddress: Hex;
     sharedSecret: Uint8Array;
 };
@@ -681,6 +731,7 @@ type Receiver = {
     readonly publicMetaAddressHex: Hex;
     readonly closed: boolean;
     scan(announcements: Iterable<AnnouncementFields>): Match[];
+    scanByChain(announcements: Iterable<ChainAnnouncement>): ChainMatch[];
     scanOne(announcement: AnnouncementFields): Match | null;
     deriveStealthKey(match: Match): Uint8Array;
     close(): void;
@@ -700,6 +751,54 @@ type ReceiverKeys = {
 } | {
     spendingKey: Uint8Array | string;
     trackingKey: Uint8Array | string;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: 3
+
+### `deduplicationKey`
+
+Canonical per-chain deduplication key `${chainId}:${stealthAddress.toLowerCase()}` (ERC-8441 section 2.5).
+
+```ts
+function deduplicationKey(chainId: bigint, stealthAddress: Hex): string;
+```
+
+- Throws: nothing.
+- Scheme: 3
+
+### `scanAnnouncementsByChain`
+
+Scan announcements across multiple chains, deduplicating matches by `(chainId, stealthAddress)` (ERC-8441 section 2.5).
+
+```ts
+function scanAnnouncementsByChain(scanner: Scanner, announcements: Iterable<ChainAnnouncement>): ChainMatch[];
+```
+
+- Throws: nothing.
+- Scheme: 3
+
+### `ChainAnnouncement`
+
+An announcement tagged with the chain ID where it was observed (ERC-8441 section 2.5).
+
+```ts
+type ChainAnnouncement = AnnouncementFields & {
+    chainId: number | bigint;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: 3
+
+### `ChainMatch`
+
+A match tagged with its normalized chain ID, deduplicated per `(chainId, stealthAddress)`.
+
+```ts
+type ChainMatch = Match & {
+    chainId: bigint;
 };
 ```
 
@@ -732,7 +831,7 @@ function createScannerSet(scanners: readonly Scanner[]): ScannerSet;
 
 ### `scanLog`
 
-Scan announcements (for example from `decodeAnnouncementLog`) with a scanner set. Each announcement is processed only under the scanner for the `schemeId` it carries (section 2.3).
+Scan announcements (for example from `decodeAnnouncementLog`) with a scanner set. Each announcement is processed only under the scanner for the `schemeId` it carries (section 2.3). Entries are keyed by scheme, `chainId` when the announcement has one, and stealth address, so the same address announced on two chains is two entries.
 
 ```ts
 function scanLog(set: ScannerSet, announcements: Iterable<AnnouncementFields>): LogMatch[];
@@ -955,7 +1054,7 @@ function encodeAnnounce(call: AnnouncementCall): Hex;
 
 ### `encodeAnnounceFor`
 
-Calldata for `announce` built from what `generateStealthAddress` returned, so the address, the `epk || ct` and the view tag cannot be mixed up. `tokenMetadata` is the optional ERC-5564 part that follows the view tag, for example `nativeTransferMetadata(generated.viewTag, amount).slice(1)`.
+Calldata for `announce` built from what `generateStealthAddress` returned, so the address, the `epk || ct` and the view tag cannot be mixed up. `tokenMetadata` is the optional ERC-5564 part that follows the view tag, for example `nativeTransferMetadata(generated.viewTag, amount).slice(1)`. `generated.viewTag` must be an integer from 0 to 255.
 
 ```ts
 function encodeAnnounceFor(generated: GeneratedStealthAddress, tokenMetadata?: Uint8Array, schemeId?: number): Hex;
@@ -972,7 +1071,7 @@ Calldata for `registerKeys(uint256 schemeId, bytes stealthMetaAddress)`. A value
 function encodeRegisterKeys(metaAddress: Uint8Array, schemeId?: number): Hex;
 ```
 
-- Throws: `invalid-hex`, `invalid-point`, `invalid-meta-address`, `invalid-encapsulation-key`. `RangeError` for a number that is not an integer.
+- Throws: `invalid-suite`, `invalid-hex`, `invalid-point`, `invalid-meta-address`, `invalid-encapsulation-key`.
 - Scheme: 1 and 3
 
 ### `encodeStealthMetaAddressOf`
@@ -983,12 +1082,12 @@ Calldata for `stealthMetaAddressOf(address registrant, uint256 schemeId)`.
 function encodeStealthMetaAddressOf(registrant: string | Uint8Array, schemeId?: number): Hex;
 ```
 
-- Throws: `invalid-length`, `invalid-hex`. `RangeError` for a number that is not an integer.
+- Throws: `invalid-suite`, `invalid-length`, `invalid-hex`.
 - Scheme: 1 and 3
 
 ### `erc20TransferMetadata`
 
-ERC-5564 metadata for an ERC-20 payment: view tag, `transfer` selector, token, amount.
+ERC-5564 metadata for an ERC-20 payment: view tag, `transfer` selector, token, amount. The view tag must be an integer from 0 to 255.
 
 ```ts
 function erc20TransferMetadata(tag: number, token: string | Uint8Array, amount: bigint): Uint8Array;
@@ -999,7 +1098,7 @@ function erc20TransferMetadata(tag: number, token: string | Uint8Array, amount: 
 
 ### `nativeTransferMetadata`
 
-ERC-5564 metadata for a native ETH payment: view tag, `0xeeeeeeee`, `0xEeee...EEeE`, amount.
+ERC-5564 metadata for a native ETH payment: view tag, `0xeeeeeeee`, `0xEeee...EEeE`, amount. The view tag must be an integer from 0 to 255.
 
 ```ts
 function nativeTransferMetadata(tag: number, amountWei: bigint): Uint8Array;
@@ -1063,7 +1162,7 @@ type AnnouncementLog = {
 function deriveKeygenSeed(master: Uint8Array, schemeId: number, schemeName: string, index: number, length: number): Uint8Array;
 ```
 
-- Throws: `invalid-length`, `invalid-hex`. `RangeError` for a number that is not an integer.
+- Throws: `invalid-length`, `invalid-suite`.
 - Scheme: 3
 
 ### `deriveKeys`
@@ -1076,7 +1175,7 @@ function deriveKeys(master: Uint8Array, startIndex?: number, suite?: HybridSuite
 };
 ```
 
-- Throws: `invalid-length`, `invalid-hex`, `invalid-key`. `RangeError` for a number that is not an integer.
+- Throws: `invalid-length`, `invalid-key`.
 - Scheme: 3
 
 ## Backup and the ERC-8543 recovery registry
@@ -2024,7 +2123,7 @@ function metaAddressHash(metaAddress: Uint8Array): Hex;
 
 ### `scanKeyHistory`
 
-Scan announcements under every generation. A match under a non-current generation is a payment made from a stale cached meta-address: it is returned with `stale: true` so the wallet can tell the user, and so the sender can be asked to refresh.
+Scan announcements under every generation. A match under a non-current generation is a payment made from a stale cached meta-address: it is returned with `stale: true` so the wallet can tell the user, and so the sender can be asked to refresh. Deduplicated by `(chainId, stealthAddress)` when `chainId` is present, or by stealth address for single-chain feeds.
 
 ```ts
 function scanKeyHistory(history: KeyHistory, announcements: Iterable<AnnouncementFields>): HistoryMatch[];
@@ -2482,6 +2581,61 @@ const TX_INTRINSIC_GAS = 21000;
 - Throws: nothing, it is a constant.
 - Scheme: none
 
+### `LEANSPHINCS_DEVNET1_PK_BYTES`
+
+Hegota devnet-1 leanSPHINCS public key size in bytes (40 bytes).
+
+```ts
+const LEANSPHINCS_DEVNET1_PK_BYTES = 40;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `LEANSPHINCS_DEVNET1_SIGNATURE_BYTES`
+
+Hegota devnet-1 leanSPHINCS signature size in bytes (6772 bytes).
+
+```ts
+const LEANSPHINCS_DEVNET1_SIGNATURE_BYTES = 6772;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `HEGOTA_PROOF_FLOOR_GAS_PER_BYTE`
+
+Hegota devnet-1 proof calldata floor gas per proof byte (48 gas/byte).
+
+```ts
+const HEGOTA_PROOF_FLOOR_GAS_PER_BYTE = 48;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `PROTOCOL_VERIFIER_LEANSPHINCS_GAS`
+
+Hegota devnet-1 protocol verifier execution gas for `LEANSPHINCS_VERIFIER` (`0x81a3`).
+
+```ts
+const PROTOCOL_VERIFIER_LEANSPHINCS_GAS = 23500;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `hegotaProtocolProofFloorGas`
+
+Returns the Hegota devnet-1 proof-byte calldata floor for a protocol verifier (`48 * proofBytes`).
+
+```ts
+function hegotaProtocolProofFloorGas(proofBytes: number): number;
+```
+
+- Throws: nothing.
+- Scheme: none
+
 ## Proof frames (experimental)
 
 ### `buildMldsa44FrameProof`
@@ -2890,10 +3044,32 @@ const LEANSPHINCS_INPUT_LENGTH: number;
 
 ### `LEANSPHINCS_PK_LENGTH`
 
-leanSPHINCS public key: 18-byte `PK.seed` || 18-byte `PK.root` (EIP-8141 after PR 12912).
+leanSPHINCS public key: 20-byte `PK.seed` || 20-byte `PK.root` (Hegota devnet-1).
 
 ```ts
-const LEANSPHINCS_PK_LENGTH = 36;
+const LEANSPHINCS_PK_LENGTH = 40;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `LEANSPHINCS_MSG_LENGTH`
+
+leanSPHINCS message length in Hegota devnet-1 (40 bytes, matching `wideSigHash`).
+
+```ts
+const LEANSPHINCS_MSG_LENGTH = 40;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `LEANSPHINCS_CLAIM_LENGTHS`
+
+Claim length header bytes `[40, 40]` for `LEANSPHINCS_VERIFIER` input in Hegota devnet-1.
+
+```ts
+const LEANSPHINCS_CLAIM_LENGTHS: Readonly<Uint8Array>;
 ```
 
 - Throws: nothing, it is a constant.
@@ -2912,10 +3088,10 @@ const LEANSPHINCS_PROOF_LENGTH: number;
 
 ### `LEANSPHINCS_SIG_LENGTH`
 
-leanSPHINCS signature length in EIP-8141 after PR 12912.
+leanSPHINCS signature length in Hegota devnet-1.
 
 ```ts
-const LEANSPHINCS_SIG_LENGTH = 5646;
+const LEANSPHINCS_SIG_LENGTH = 6772;
 ```
 
 - Throws: nothing, it is a constant.
@@ -3213,6 +3389,619 @@ type VerifierPin = {
 
 - Throws: nothing, it is a type.
 - Scheme: none
+
+## EIP-8141 default keyed account and gas caps
+
+### `DEFAULT_ACCOUNT`
+
+Reserved address representing the EIP-8141 default code (`address(0x8141)`, EIPs PR 12975).
+
+```ts
+const DEFAULT_ACCOUNT: `0x${string}`;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `KEY_SLOT`
+
+Starting storage slot for a keyed account's `verifier || k || key` layout (EIPs PR 12975).
+
+```ts
+const KEY_SLOT: `0x${string}`;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `SET_DELEGATE_SELECTOR`
+
+1-byte default-code selector for set-delegate (`0x00`, EIPs PR 12975).
+
+```ts
+const SET_DELEGATE_SELECTOR = 0;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `SET_DELEGATE_DATA_LENGTH`
+
+Exact calldata length for set-delegate: 1-byte selector || 20-byte delegate (21 bytes).
+
+```ts
+const SET_DELEGATE_DATA_LENGTH = 21;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `SET_KEY_SELECTOR`
+
+1-byte default-code selector for set-key (`0x01`, EIPs PR 12975).
+
+```ts
+const SET_KEY_SELECTOR = 1;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `SET_KEY_MIN_DATA_LENGTH`
+
+Minimum calldata length for set-key: 1-byte selector || 20-byte verifier || 32-byte key (53 bytes).
+
+```ts
+const SET_KEY_MIN_DATA_LENGTH = 53;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `SET_KEY_MAX_DATA_LENGTH`
+
+Maximum calldata length for set-key: 1-byte selector || 20-byte verifier || 64-byte key (85 bytes).
+
+```ts
+const SET_KEY_MAX_DATA_LENGTH = 85;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `VOUCH_SELECTOR`
+
+1-byte default-code selector for vouch (`0x02`, EIPs PR 12975).
+
+```ts
+const VOUCH_SELECTOR = 2;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `VOUCH_DATA_LENGTH`
+
+Exact calldata length for vouch: 1-byte selector || 64-byte payload (65 bytes).
+
+```ts
+const VOUCH_DATA_LENGTH = 65;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `TX_MAX_GAS_LIMIT`
+
+EIP-7825 execution gas cap for frame transactions (`16_777_216n`, EIPs PR 12999).
+
+```ts
+const TX_MAX_GAS_LIMIT = 16777216n;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `TX_MAX_TOTAL_GAS_LIMIT`
+
+EIP-8037 combined execution + state gas cap for frame transactions (`4_294_967_295n`, EIPs PR 12999).
+
+```ts
+const TX_MAX_TOTAL_GAS_LIMIT = 4294967295n;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `encodeSetDelegateData`
+
+Encodes EIP-8141 default-code `SET_DELEGATE` calldata: `0x00 || delegate` (21 bytes). Rejects non-20-byte addresses, the zero address, and `DEFAULT_ACCOUNT`.
+
+```ts
+function encodeSetDelegateData(delegate: Uint8Array): Uint8Array;
+```
+
+- Throws: `invalid-length`, `invalid-key`.
+- Scheme: none
+
+### `encodeSetKeyData`
+
+Encodes EIP-8141 default-code `SET_KEY` calldata: `0x01 || verifier || key` (53..85 bytes). Rejects non-20-byte verifier, key lengths outside 32..64 bytes, and all-zero keys.
+
+```ts
+function encodeSetKeyData(verifier: Uint8Array, key: Uint8Array): Uint8Array;
+```
+
+- Throws: `invalid-length`, `invalid-key`.
+- Scheme: none
+
+### `packAccountKeySlots`
+
+Packs `verifier (20B) || k (1B) || key (kB)` into 2 or 3 consecutive 32-byte storage words starting at `KEY_SLOT`, right-padded with zeros.
+
+```ts
+function packAccountKeySlots(verifier: Uint8Array, key: Uint8Array): Uint8Array[];
+```
+
+- Throws: `invalid-length`.
+- Scheme: none
+
+### `unpackAccountKeySlots`
+
+Unpacks 2 or 3 consecutive 32-byte storage words starting at `KEY_SLOT` back into `{ verifier, key }`.
+
+```ts
+function unpackAccountKeySlots(slots: readonly Uint8Array[]): {
+    verifier: Uint8Array;
+    key: Uint8Array;
+};
+```
+
+- Throws: `invalid-length`.
+- Scheme: none
+
+### `validateFrameTxGasLimits`
+
+Validates EIP-8141 two-tier transaction gas limits per EIPs PR 12999 (`TX_MAX_GAS_LIMIT` and `TX_MAX_TOTAL_GAS_LIMIT`).
+
+```ts
+function validateFrameTxGasLimits(input: FrameTxGasLimitInput): FrameTxGasLimitCheck;
+```
+
+- Throws: `invalid-length`.
+- Scheme: none
+
+### `FrameGasLimitEntry`
+
+Execution and state gas limits for one EIP-8141 frame.
+
+```ts
+type FrameGasLimitEntry = {
+    execution: bigint;
+    state: bigint;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `FrameTxGasLimitInput`
+
+Input to `validateFrameTxGasLimits`.
+
+```ts
+type FrameTxGasLimitInput = {
+    intrinsicGas: bigint;
+    calldataFloorGas: bigint;
+    frames: readonly FrameGasLimitEntry[];
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `FrameTxGasLimitCheck`
+
+Validated gas totals returned by `validateFrameTxGasLimits`.
+
+```ts
+type FrameTxGasLimitCheck = {
+    totalFrameExecutionGas: bigint;
+    totalFrameStateGas: bigint;
+    maxExecutionGas: bigint;
+    maxGas: bigint;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `SECP256K1_VERIFIER`
+
+Address of `SECP256K1_VERIFIER` in EIP-8141 / Hegota devnet-1 (`address(0x81a1)`).
+
+```ts
+const SECP256K1_VERIFIER: `0x${string}`;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `SECP256K1_PROOF_LENGTH`
+
+Signature proof length for `SECP256K1_VERIFIER` (`r || s || v`, 65 bytes).
+
+```ts
+const SECP256K1_PROOF_LENGTH = 65;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `SECP256K1_CLAIM_LENGTHS`
+
+Claim length header bytes `[32, 32]` for `SECP256K1_VERIFIER` input.
+
+```ts
+const SECP256K1_CLAIM_LENGTHS: Readonly<Uint8Array>;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `SECP256K1_INPUT_LENGTH`
+
+Total encoded input length for `SECP256K1_VERIFIER` (`2 + 32 + 32 + 65 = 131` bytes).
+
+```ts
+const SECP256K1_INPUT_LENGTH: number;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `encodeLeanSphincsVerifierInput`
+
+Encodes Hegota devnet-1 `LEANSPHINCS_VERIFIER` input: `0x28 || 0x28 || pk(40) || msg(40) || sig(6772)` (6854 bytes).
+
+```ts
+function encodeLeanSphincsVerifierInput(pk: Uint8Array, msg: Uint8Array, sig: Uint8Array): Uint8Array;
+```
+
+- Throws: `invalid-length`, `invalid-key`.
+- Scheme: none
+
+### `parseLeanSphincsVerifierInput`
+
+Parses a 6854-byte Hegota devnet-1 `LEANSPHINCS_VERIFIER` input back into `{ pk, msg, sig }`.
+
+```ts
+function parseLeanSphincsVerifierInput(input: Uint8Array): {
+    pk: Uint8Array;
+    msg: Uint8Array;
+    sig: Uint8Array;
+};
+```
+
+- Throws: `invalid-length`, `invalid-key`.
+- Scheme: none
+
+### `wideSigHash`
+
+Hegota devnet-1 40-byte frame signature hash (`SHAKE256(signingPreimage, 40)`).
+
+```ts
+function wideSigHash(signingPreimage: Uint8Array): Uint8Array;
+```
+
+- Throws: `invalid-abi`.
+- Scheme: none
+
+### `canonicalSigHash`
+
+Hegota devnet-1 canonical 32-byte frame signature hash and transaction hash (first 32 bytes of `wideSigHash(signingPreimage)`).
+
+```ts
+function canonicalSigHash(signingPreimage: Uint8Array): Uint8Array;
+```
+
+- Throws: `invalid-abi`.
+- Scheme: none
+
+### `TX_FRAME_INTRINSIC`
+
+Hegota devnet-1 base intrinsic gas for frame transactions (`12000`).
+
+```ts
+const TX_FRAME_INTRINSIC = 12000;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `TX_PER_FRAME`
+
+Hegota devnet-1 per-frame gas cost (`475`).
+
+```ts
+const TX_PER_FRAME = 475;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `TX_FRAME_FLOOR_PER_BYTE`
+
+Hegota devnet-1 calldata floor gas per encoded frame byte (`64`).
+
+```ts
+const TX_FRAME_FLOOR_PER_BYTE = 64;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `TX_FRAME_PROOF_FLOOR_PER_BYTE`
+
+Hegota devnet-1 proof floor gas per proof byte for protocol verifiers (`48`).
+
+```ts
+const TX_FRAME_PROOF_FLOOR_PER_BYTE = 48;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `PROTOCOL_VERIFIER_SECP256K1`
+
+Hegota devnet-1 protocol verifier execution gas for `SECP256K1_VERIFIER` (`3000`).
+
+```ts
+const PROTOCOL_VERIFIER_SECP256K1 = 3000;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `PROTOCOL_VERIFIER_LEANSPHINCS`
+
+Hegota devnet-1 protocol verifier execution gas for `LEANSPHINCS_VERIFIER` (`23500`).
+
+```ts
+const PROTOCOL_VERIFIER_LEANSPHINCS = 23500;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `protocolProofFloorGas`
+
+Returns the protocol-verifier proof calldata floor gas in Hegota devnet-1 (`48 * proofBytes`).
+
+```ts
+function protocolProofFloorGas(proofBytes: number): number;
+```
+
+- Throws: `invalid-length`.
+- Scheme: none
+
+
+## Privacy browser storage guards
+
+### `safeLocalStorage`
+
+Wraps `localStorage`, or an explicit `SyncStorageLike`, in try/catch and falls back to an in-memory `Map` when the backing store is missing or throws. Safe when reading `globalThis.localStorage` itself throws `SecurityError`, as privacy browsers, private windows and sandboxed iframes can do. Writes are also kept in memory, so a later read still returns a value written before the fallback.
+
+```ts
+function safeLocalStorage(backing?: SyncStorageLike | null): SafeSyncStorage;
+```
+
+- Throws: nothing. Storage failures switch the wrapper to the in-memory fallback.
+- Scheme: none
+
+### `safeIndexedDB`
+
+Wraps IndexedDB key-value access in try/catch and falls back to an in-memory `Map` when `indexedDB` is missing, `open()` fails, or a transaction fails. Safe when reading `globalThis.indexedDB` throws `SecurityError`. Defaults are database `erc8441-ts` and object store `kv`.
+
+```ts
+function safeIndexedDB(opts?: SafeIndexedDBOptions): SafeAsyncStorage;
+```
+
+- Throws: nothing. Storage failures switch the wrapper to the in-memory fallback.
+- Scheme: none
+
+### `guardStorage`
+
+Wraps any synchronous or asynchronous key-value storage in try/catch and falls back to an in-memory `Map` when `get`, `set` or `delete` throws or rejects.
+
+```ts
+function guardStorage(storage: AsyncStorageLike): SafeAsyncStorage;
+```
+
+- Throws: nothing. Storage failures switch the wrapper to the in-memory fallback.
+- Scheme: none
+
+### `SyncStorageLike`
+
+The `localStorage` methods used by `safeLocalStorage`.
+
+```ts
+type SyncStorageLike = {
+    getItem(key: string): string | null;
+    setItem(key: string, value: string): void;
+    removeItem(key: string): void;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `SafeSyncStorage`
+
+A `SyncStorageLike` plus `isUsingFallback()`, which is true once a storage access failed or no backing storage was available.
+
+```ts
+type SafeSyncStorage = SyncStorageLike & {
+    isUsingFallback(): boolean;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `AsyncStorageLike`
+
+A synchronous or asynchronous key-value store accepted by `guardStorage`. `delete` is optional.
+
+```ts
+type AsyncStorageLike = {
+    get(key: string): string | null | undefined | Promise<string | null | undefined>;
+    set(key: string, value: string): void | Promise<void>;
+    delete?(key: string): void | Promise<void>;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `SafeAsyncStorage`
+
+The asynchronous store returned by `guardStorage` and `safeIndexedDB`. `isUsingFallback()` is true once the wrapper has switched to its in-memory `Map`.
+
+```ts
+type SafeAsyncStorage = {
+    get(key: string): Promise<string | null>;
+    set(key: string, value: string): Promise<void>;
+    delete(key: string): Promise<void>;
+    isUsingFallback(): boolean;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `IndexedDBFactoryLike`
+
+The `indexedDB.open` surface used by `safeIndexedDB`.
+
+```ts
+type IndexedDBFactoryLike = {
+    open(name: string, version?: number): MinimalIDBOpenRequest;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `SafeIndexedDBOptions`
+
+Options for `safeIndexedDB`. `factory` overrides the guarded `globalThis.indexedDB`, including `null` to force the in-memory fallback.
+
+```ts
+type SafeIndexedDBOptions = {
+    dbName?: string;
+    storeName?: string;
+    factory?: IndexedDBFactoryLike | null;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+## PQ stealth account derivation
+
+### `VERIFIED_PQ_DEPLOYMENTS`
+
+Pinned chainId to `{ registryAddress, configHash }` map required before deriving or displaying a PQ stealth receive meta-address.
+
+```ts
+const VERIFIED_PQ_DEPLOYMENTS: Readonly<Record<number, Readonly<{
+    registryAddress: string;
+    configHash: string;
+}>>>;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: 3
+
+### `EPH_PQ_SNAP_MANIFEST`
+
+Local-only MetaMask Snap manifest for ERC-8441 PQ stealth receive derivation (explicitly without network access endowment).
+
+```ts
+const EPH_PQ_SNAP_MANIFEST: {
+    readonly version: "0.1.0";
+    readonly proposedName: "ephemeral PQ Stealth Receive";
+    readonly description: "Local-only ERC-8441 post-quantum stealth receive derivation and view-key compliance export.";
+    readonly initialPermissions: {
+        readonly snap_dialog: {};
+        readonly snap_getBip32Entropy: readonly [{
+            readonly path: readonly ["m", "44'", "60'"];
+            readonly curve: "secp256k1";
+        }];
+    };
+    readonly rpcMethods: readonly ["eph_getPqStealthMetaAddress", "eph_verifyDeploymentConfig", "eph_exportViewProof"];
+};
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: 3
+
+### `verifyDeploymentConfig`
+
+Verifies `chainId`, `registryAddress`, and `configHash` against `VERIFIED_PQ_DEPLOYMENTS` before any stealth receive address may be derived or displayed.
+
+```ts
+function verifyDeploymentConfig(cfg: VerifiedDeploymentConfig): void;
+```
+
+- Throws: `Error` when `chainId`, `registryAddress`, or `configHash` does not match a pinned deployment.
+- Scheme: 3
+
+### `derivePqStealthMetaAddress`
+
+Pure local deterministic ERC-8441 PQ stealth receive meta-address derivation with zero outbound I/O, storage writes, or clipboard writes.
+
+```ts
+function derivePqStealthMetaAddress(masterSeedHex: string, accountIndex: number, cfg: VerifiedDeploymentConfig): PqStealthMetaAddress;
+```
+
+- Throws: `Error` on unverified deployment config, malformed `masterSeedHex`, or negative/non-integer `accountIndex`.
+- Scheme: 3
+
+### `VerifiedDeploymentConfig`
+
+Pinned chain and deployment configuration passed to `verifyDeploymentConfig` and `derivePqStealthMetaAddress`.
+
+```ts
+interface VerifiedDeploymentConfig {
+    chainId: number;
+    registryAddress: string;
+    schemeId: 8441 | 8442;
+    configHash: string;
+}
+```
+
+- Throws: nothing, it is a type.
+- Scheme: 3
+
+### `PqStealthMetaAddress`
+
+Result of `derivePqStealthMetaAddress`, containing the stealth URI, commitment, view tag key, and PQ security boundary notice.
+
+```ts
+interface PqStealthMetaAddress {
+    uri: string;
+    chainId: number;
+    schemeId: 8441 | 8442;
+    kemReceiveKeyCommitment: string;
+    viewTagKey: string;
+    pqBoundaryNotice: string;
+}
+```
+
+- Throws: nothing, it is a type.
+- Scheme: 3
 
 ## Strict Verifier Adapter, RPC Inclusion Harness, and TXPARAM Selectors
 
