@@ -61,6 +61,7 @@ Saved pin verification log: [`docs/pins-check.log`](docs/pins-check.log).
 | `tests/spec-coverage.test.ts` | Spec coverage | Automated spec requirement mapping |
 | `tests/spec-trace.test.ts` | Spec trace | Requirement-to-test trace verification |
 | `tests/stale-meta.test.ts` | Stale meta-address | Detection of stale/rotated recipient keys |
+| `tests/strict-verifier-and-txparam.test.ts` | Strict verifier and TXPARAM | Fail-closed verifier returns, RPC acceptance vs block inclusion, and TXPARAM 0x08/0x10 negative checks |
 | `tests/vector-generator-complete.test.ts` | Vector completeness | Ensures all vector sections are emitted |
 | `tests/verifier-pin.test.ts` | Verifier pin | Address + codehash + parameter-set pinning |
 | `tests/safe-storage.test.ts` | Privacy-browser storage guards | `try/catch` wrappers for `localStorage`, `indexedDB`, and async storage with in-memory fallback |
