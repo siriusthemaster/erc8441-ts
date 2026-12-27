@@ -1,0 +1,34 @@
+# erc8441-ts
+
+> TypeScript implementation of ERC-8441 scheme 3 (hybrid ML-KEM and secp256k1 stealth addresses) with ERC-5564 and ERC-6538 calldata helpers and a wallet adapter kit. Author: Sirius (@siriusthemaster).
+
+Every command and path below is checked by `node scripts/check-llms.mjs` in CI.
+
+## Start here
+
+- [Wallet kit quickstart](docs/wallet-kit/QUICKSTART.md): four commands from a clean checkout
+- [Wallet kit overview](docs/wallet-kit/README.md): the adapter interface and the zero I/O rule
+- [API reference](docs/API.md): every export of `src/index.ts`
+
+## Wallet notes
+
+- [Bitcoin.com wallet](docs/wallet-kit/bitcoin-com.md)
+- [Keystone](docs/wallet-kit/keystone.md)
+- [Ambire](docs/wallet-kit/ambire.md)
+- [Kohaku](docs/wallet-kit/kohaku.md)
+
+## Commands
+
+- `npm ci`: install
+- `npm run build`: compile to `dist/`
+- `npm run typecheck`: type check
+- `npm test`: unit tests
+- `npm run conformance`: conformance suite
+- `npm run wallet-kit:demo`: offline demo of the adapter
+- `npm run wallet-kit:check`: zero I/O test and this file's check
+
+## Source
+
+- `src/wallet-kit/adapter.ts`: interface and shared core
+- `tests/wallet-kit.test.ts`: zero outbound calls and zero writes test
+- `scripts/check-llms.mjs`: the check for this file
