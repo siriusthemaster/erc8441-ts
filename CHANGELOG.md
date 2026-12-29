@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+Fixed (scanKeyHistory, multiple chains)
+- `scanKeyHistory` deduplicated by stealth address only, so the same announcement seen on two chains with a `chainId` each (ERC-8441 section 2.5) gave one hit and the second chain's payment was dropped, for the current and for stale key generations. It now keys by `chainId` when present, and address, like `scanAnnouncements` and `scanLog`. A feed without `chainId` behaves as before. Test: `tests/multichain-dedup.test.ts`, fails on the old code.
+
+## 0.4.0 (22 December 2026)
+
+Changed (ERC-8441 ML-KEM-1024 migration, ethereum/ERCs PR 2410 merged, breaking)
+- `SCHEME_3` (`schemeId = 3`) moved from ML-KEM-768 to ML-KEM-1024 (FIPS 203 category 5).
+- Updated wire constants: `EK_LENGTH = 1568` (was 1184), `CT_LENGTH = 1568` (was 1088), `META_ADDRESS_LENGTH = 1634` (was 1250), `EPHEMERAL_PUBKEY_LENGTH = 1601` (was 1121).
+- Default KEM wrappers (`isValidEncapsulationKey`, `assertEncapsulationKey`, `kemKeygen`, `kemEncapsulate`, `kemDecapsulate`) now default to `ML_KEM_1024`. `ML_KEM_768` remains exported as a secondary backend.
+- Verified `stealthKeyFor` / `computeStealthKey` / `spendKey` enforce the normative Section 2.6 MUST check that `address(stealth_sk * G) == stealthAddress`.
+- Updated `tests/vectors/section-2.json` to all 24 official PR #2410 vectors (`V3-01` through `V3-20`, including all 5 ACVP FIPS203-tr1 group 5 end-to-end cases in `V3-20`), added `tests/vectors/ml-kem-1024-acvp.json` for `V3-14`/`V3-17` decapsulation keys, and regenerated all conformance, known-answer, invalid-input, spec-trace, retired-suite, stale-meta, and ERC-8543 backup vectors.
+
+
+Fixed (scanLog, multiple chains)
+- `scanLog` keyed its entries by scheme and stealth address only, so the same announcement seen on two chains with a `chainId` each (ERC-8441 section 2.5) collapsed into one entry: the second chain's payment was dropped and its metadata merged into the first. It now keys by scheme, `chainId` when present, and address, like `scanAnnouncements` and `scanAnnouncementsByChain`. A feed without `chainId` behaves as before. Test: `tests/multichain-dedup.test.ts`, fails on the old code.
+
+## 0.3.0 (19 December 2026)
+
+Added (invalid-input tables, 19 December 2026)
+- `docs/INVALID-INPUT.md` and `tests/vectors/invalid-input.json`: 74 deterministic negative vectors for malformed keys, wrong lengths, invalid view tags, out-of-range derivation indices and invalid suite IDs. Regenerated with `npm run invalid-input`. `tests/invalid-input.test.ts` replays every row.
+- Changed: `encodeAnnounceFor`, `nativeTransferMetadata` and `erc20TransferMetadata` throw `invalid-length` when the view tag is not an integer from 0 to 255. `Uint8Array.of` used to wrap 256 to 0.
+- Changed: `deriveKeygenSeed` and `deriveKeys` throw `invalid-length` for an index that is not a non-negative safe integer, and `deriveKeygenSeed` throws `invalid-suite` for a `schemeId` that is not a non-negative safe integer. Those calls used to throw `invalid-hex` or a `RangeError`.
+- Changed: `encodeRegisterKeys` and `encodeStealthMetaAddressOf` throw `invalid-suite` for a `schemeId` that is not a non-negative safe integer.
+
 Fixed (follow-ups from the review of PR 18, 16 December 2026)
 - Changed: `encodeAnnounceFor` throws `invalid-suite` when its `schemeId` argument is not the one the address was generated under (it used to encode an announcement no scanner finds). `generateStealthAddress` now returns that `schemeId`. The field is optional in the type; without it the `ephemeralPubKey` length is checked, also under schemeId 1.
 - `scanLog` copies `metadata` given as a Node `Buffer`; the returned metadata used to share the caller's memory.

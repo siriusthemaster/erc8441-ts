@@ -66,5 +66,5 @@ test('key and binding errors retain stable error codes across the Worker boundar
 
 test('browser CSPRNG supports fresh keys and an unseeded payment round trip', async ({ page }) => {
   expect(await call(page, 'random')).toMatchObject({ ok: true, result: { secureContext: true, csprng: true,
-    seedLength: 128, metaLength: 1250, distinct: true, matched: true } });
+    seedLength: 128, metaLength: (vectors[0].metaAddress.length - 2) / 2, distinct: true, matched: true } });
 });

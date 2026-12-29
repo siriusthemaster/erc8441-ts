@@ -40,7 +40,7 @@ globalThis.onmessage = ({ data: { operation, payload } }) => {
       const badCiphertext = good.ephemeralPubKey.slice(); badCiphertext[100] ^= 1;
       const variants = [
         { ...good, ephemeralPubKey: good.ephemeralPubKey.slice(1) },
-        { ...good, ephemeralPubKey: new Uint8Array(1122) },
+        { ...good, ephemeralPubKey: new Uint8Array(good.ephemeralPubKey.length + 1) },
         { ...good, ephemeralPubKey: invalidPoint },
         { ...good, ephemeralPubKey: badCiphertext },
         { ...good, metadata: new Uint8Array() },
@@ -55,7 +55,7 @@ globalThis.onmessage = ({ data: { operation, payload } }) => {
       const checks = [
         () => generateKeys(new Uint8Array(127)),
         () => generateKeys(new Uint8Array(129)),
-        () => decodeMetaAddress(new Uint8Array(1249)),
+        () => decodeMetaAddress(new Uint8Array(keys.metaAddress.length - 1)),
         () => bindScanner(keys.trackingKey.slice(1), decodeMetaAddress(keys.metaAddress)),
         () => bindScanner(other.trackingKey, decodeMetaAddress(keys.metaAddress)),
       ];

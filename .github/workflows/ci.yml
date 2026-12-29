@@ -35,6 +35,9 @@ jobs:
       - name: Conformance
         run: npm run conformance
 
+      - name: API docs match the exports
+        run: node scripts/check-api-docs.mjs
+
   browser:
     name: packed package in Chromium Workers
     runs-on: ubuntu-latest

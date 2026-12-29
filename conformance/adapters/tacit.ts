@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { fromHex } from '../../src/bytes.ts';
 import type { Erc8441Adapter, Hex } from '../adapter.ts';
 
 /**
@@ -37,6 +38,7 @@ export const adapter: Erc8441Adapter = {
     const s = strip(seed);
 
     if (s.length !== 256) throw new Error('the keygen seed is 128 bytes');
+    fromHex(s);
     const [spending, viewing, d, z] = [s.slice(0, 64), s.slice(64, 128), s.slice(128, 192), s.slice(192)];
 
     for (const k of [spending, viewing]) {
@@ -45,7 +47,7 @@ export const adapter: Erc8441Adapter = {
       if (x === 0n || x >= secp.CURVE.n) throw new Error('not a valid secp256k1 scalar');
     }
     if (spending === viewing || spending === d || spending === z) throw new Error('spending_seed must differ from viewing_ec_seed, d and z');
-    const ek = kem.keygen(Uint8Array.from(Buffer.from(d + z, 'hex'))).publicKey;
+    const ek = kem.keygen(Uint8Array.from(fromHex(d + z))).publicKey;
     const meta = PQ.parsePqMeta(`0x${hex(secp.getPublicKey(spending, true))}${hex(secp.getPublicKey(viewing, true))}${hex(ek)}`).meta;
 
     return { metaAddress: meta, trackingKey: `0x${viewing}${d}${z}`, spendingKey: `0x${spending}` };

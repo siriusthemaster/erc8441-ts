@@ -19,6 +19,12 @@ Maintained by Sirius, an independent ERC-8441 implementer (not an author of the 
 Dependencies: `@noble/curves`, `@noble/hashes`, `@noble/post-quantum`, and `@scure/bip39` for the 24-word backup. No network calls and no key storage: the host wallet supplies keys and logs.
 
 
+Every export with its signature, errors and scheme: [docs/API.md](docs/API.md).
+
+Invalid keys, lengths, view tags, derivation indices and suite IDs: [docs/INVALID-INPUT.md](docs/INVALID-INPUT.md).
+
+Upgrade notes for 0.3.0: [docs/RELEASE-0.3.0.md](docs/RELEASE-0.3.0.md).
+
 What scheme 3 protects against a quantum attacker, and what it does not: [docs/PQ-STATUS.md](docs/PQ-STATUS.md).
 
 Every scheme 3 component scored against the 160-bit long-term security level (classical and quantum bits, verdict and mitigation per row): [docs/SECURITY-LEVEL-160.md](docs/SECURITY-LEVEL-160.md). Short status: [docs/SCHEME3-160.md](docs/SCHEME3-160.md). EIP-8141 frame helpers default to the 160-bit leanSPHINCS set (`DEFAULT_PQ_FRAME_SCHEME = 'leansphincs-160'`) and add ML-DSA-65; ML-DSA-44 and the 144-bit leanSPHINCS set need `{ allowBelow160: true }`.
@@ -276,7 +282,7 @@ npm test
 
 Also available: `npm run typecheck`, `npm run lint`, and `npm run build`.
 
-No network and no secrets. The suite is 404 tests across 36 files. Each file maps to the vectors it runs:
+No network and no secrets. The suite is 556 passed and 1 skipped across 41 files. Each file maps to the vectors it runs:
 
 | Test file | Vectors |
 | --- | --- |
@@ -292,15 +298,18 @@ No network and no secrets. The suite is 404 tests across 36 files. Each file map
 | `tests/stale-meta.test.ts` | `stale-meta.json`: a key rotation inside schemeId 3, the stale cache flagged by the registry check, and a deterministic payment to the old meta-address found and flagged by the key history |
 | `tests/erc8543.test.ts` | `erc8543-backup.json`: every ERC-8543 test case (tags, commitment, rotation hash, seal, EIP-712 digest and signature, the 24-word seed vector with its ML-DSA-44 key), plus the pinned scheme 3 keys from the same seed |
 | `tests/differential.test.ts` | none fixed. 1000 fast-check runs at seed 20261206 against the MetaMask Snap's scheme 3 path and a from-the-ERC oracle; a mismatch prints a new vector |
+| `tests/roundtrip.property.test.ts` | none fixed. Seeded round trips (seed 20261216), 200 random receivers each for scheme 3 and scheme 1: the recipient detects the payment, its one-time key signs for the stealth address, and others never match. Scheme 1 derivation and scanning come from `@ephmoney/stealth-receive` |
 | `tests/agility.test.ts` | none in `tests/vectors/`. Live construction of the pluggable KEM interface, suite registration, and an end-to-end swap to ML-KEM-1024 (not part of ERC-8441) |
+| `tests/differential.scheme3.test.ts` | none fixed. 2000 seeded cases (seed 20261216) through the conformance adapter interface against the spec oracle in `tests/oracle/`: keys, stealth address, view tag, one-time key and scan verdicts for the payment, a changed copy and a stranger. `DIFFERENTIAL_ADAPTER` adds any conformance adapter as a second reference |
 | `tests/coverage.test.ts` | `section-1.json` and `section-2.json`: fails if any official vector row is not exercised by name (29 of 29) |
 | `tests/poisoning.test.ts` | `poisoning.json`: 8 EIP-7702 code cases (P-01 to P-08: plain EOA, both listed delegates, an unlisted delegate, contract code, short, long and wrong-version designators), plus an EIP-1193 `eth_getCode` mock |
-| `tests/external-review.test.ts` | none in `tests/vectors/`. One describe per point of the 14 December 2026 external review by SergeevDmitry: announce calldata checks, metadata and caller per address, broken hybrid entries, `esk` by rejection sampling, `schemeId` from JSON, the MUSTs of Section 2.8, confirmed depth, and a zero stealth key |
+| `tests/external-review.test.ts` | none in `tests/vectors/`. One describe per point of the 14 December 2026 external review by SergeevDmitry: announce calldata checks, metadata and caller per address, broken hybrid entries, `esk` by rejection sampling, `schemeId` from JSON, the MUSTs of Section 2.8, confirmed depth, and a zero stealth key. Also the follow-ups: metadata passed as a Node Buffer, 2,000 random repeats in `scanLog`, and `encodeAnnounceFor` with another `schemeId` |
 | `tests/privacy.test.ts` | none in `tests/vectors/`. Scheme 3 default, scheme 1 fallback with the `classical-only discovery privacy` note, and no PQ spending claim |
 | `tests/backup-check.test.ts` | none in `tests/vectors/`. The backup check record: swapped meta-address, commitment, account or index, unknown version or `schemeId`, and the text form round trip |
 | `tests/conformance.test.ts` | none in `tests/vectors/`. All 19 `conformance/` cases against this package (`conformance/generated.json`), plus deliberately broken adapters the suite must catch |
 | `tests/known-answers.test.ts` | `scheme3-known-answers.json`: all 12 scheme 3 known-answer vectors, replayed and regenerated byte for byte; changing an expected value must fail |
 | `tests/spec-trace.test.ts` | `conformance/spec-trace/` (`scheme1.json`, `scheme3.json`, `mlkem1024-draft.json`): every step replayed and checked against the schema, with positives compared to independent implementations. `section-2.json`: the official V3-09 keygen |
+| `tests/spec-coverage.test.ts` | `section-2.json`: keys and inputs for the edge cases behind `docs/SPEC-COVERAGE.md` (scalar and length edges, other SEC1 forms, unknown `schemeId`, a forced `H(ss)` failure, implicit rejection with a forged view tag). Also checks that every test the document cites exists |
 | `tests/vector-generator-complete.test.ts` | `scheme3-known-answers.json`, `conformance/generated.json` and the spec-trace files, with parts removed: the generators must refuse incomplete output |
 | `tests/receiver.test.ts` | `section-2.json` and `ml-kem-768-acvp.json`: one fixed payment (V3-04 `esk`, ACVP `m`) among random ones, through the `createReceiver` handle and its `close()` |
 | `tests/selection-downgrade.test.ts` | none in `tests/vectors/`. `selectSuite` never drops to schemeId 1 silently, and `scanWithCursors` keeps one cursor per schemeId |
@@ -316,8 +325,10 @@ No network and no secrets. The suite is 404 tests across 36 files. Each file map
 | `tests/leansphincs-40-profile.test.ts` | none in `tests/vectors/`. The opt-in 40-byte leanSPHINCS profile and variable-length claims (EIPs PRs 12930, 12931, 12932) |
 | `tests/verifier-pin.test.ts` | none in `tests/vectors/`. Verifier pinning by address, code hash and parameter set against mocked RPC answers, with ML-DSA-44 known answers generated in the test |
 | `tests/estimates.test.ts` | none in `tests/vectors/`. The cited leanSPHINCS gas floors, the EIP-7976 check and the recomputed totals |
+| `tests/invalid-input.test.ts` | `invalid-input.json`: 74 deterministic negative vectors for malformed keys, wrong lengths, invalid view tags, out-of-range derivation indices and invalid suite IDs |
+| `tests/key-validation.test.ts` | `section-2.json` V3-01 seed: meta-address, scanner and spend paths reject bad tags, points off the curve, a failing encapsulation key, and wrong lengths |
 
-`tests/vectors/` holds copies. `section-*.json` come from `ethereum/ERCs` `assets/erc-8441/vectors` (CC0). `ml-kem-768-acvp.json` is the subset of NIST ACVP-Server data vendored by the Rust reference's `vectors/tier1`. `retired-suite.json` pins a deterministic late schemeId 3 payment. `stale-meta.json` pins a payment to a rotated-away meta-address. `poisoning.json` pins EIP-7702 code cases for the two delegates from the Ethereum Magicians report. `erc8543-backup.json` copies the ERC-8543 test cases from `ethereum/ERCs` PR 2313 (CC0) and adds this package's scheme 3 outputs for the same seed.
+`tests/vectors/` holds copies. `section-*.json` come from `ethereum/ERCs` `assets/erc-8441/vectors` (CC0). `invalid-input.json` is generated from V3-09 and known-answer KA-A0. `ml-kem-768-acvp.json` is the subset of NIST ACVP-Server data vendored by the Rust reference's `vectors/tier1`. `retired-suite.json` pins a deterministic late schemeId 3 payment. `stale-meta.json` pins a payment to a rotated-away meta-address. `poisoning.json` pins EIP-7702 code cases for the two delegates from the Ethereum Magicians report. `erc8543-backup.json` copies the ERC-8543 test cases from `ethereum/ERCs` PR 2313 (CC0) and adds this package's scheme 3 outputs for the same seed.
 
 ## KEM agility
 
@@ -485,7 +496,7 @@ This report is for the standalone package in this repository. It is an independe
 | Differential fuzz (`tests/differential.test.ts`) | 1000 runs at seed 20261206, 0 disagreements |
 | EIP-7702 poisoning vectors (`tests/vectors/poisoning.json`) | 8 of 8 |
 | LeanSPHINCS spend estimates (`tests/estimates.test.ts`) | pins qu0b's 4,660 B ~ 322k and 7,740 B ~ 520k floors, the EIP-7976 check, and the recomputed totals |
-| Full unit suite | 404 tests pass, 0 failures |
+| Full unit suite | 556 passed, 1 skipped, 0 failures |
 
 How to reproduce:
 
