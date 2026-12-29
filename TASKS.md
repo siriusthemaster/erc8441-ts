@@ -7,7 +7,7 @@ Required checks for every task: `npm run typecheck && npm run lint && npm test &
 
 ## T8: Refresh development tooling to patched releases
 
-- Status: open
+- Status: in progress (PR #73)
 - Why: contributor-requested repair of the development dependency findings reported during the GHOST interoperability submission review. Keep this separate from T7 browser coverage.
 - Do: update the test runner to a patched release compatible with the package's supported Node range, refresh affected transitive development packages within their existing version ranges, and preserve runtime dependencies, exports, fixtures and test behavior.
 - Acceptance criteria:
