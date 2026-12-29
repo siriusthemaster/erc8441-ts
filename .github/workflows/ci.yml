@@ -37,3 +37,18 @@ jobs:
 
       - name: API docs match the exports
         run: node scripts/check-api-docs.mjs
+
+  browser:
+    name: packed package in Chromium Workers
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck:browser
+      - run: npm run test:browser
