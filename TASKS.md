@@ -5,6 +5,18 @@ Status values: `open`, `in progress (PR #n)`, `done`, `blocked`. Highest priorit
 
 Required checks for every task: `npm run typecheck && npm run lint && npm test && npm run conformance`.
 
+## T8: Refresh development tooling to patched releases
+
+- Status: open
+- Why: contributor-requested repair of the development dependency findings reported during the GHOST interoperability submission review. Keep this separate from T7 browser coverage.
+- Do: update the test runner to a patched release compatible with the package's supported Node range, refresh affected transitive development packages within their existing version ranges, and preserve runtime dependencies, exports, fixtures and test behavior.
+- Acceptance criteria:
+  - A clean `npm ci` and complete `npm audit` report no known advisories.
+  - Required checks and all release-check workflow steps pass locally.
+  - The browser Worker contribution also passes when combined with this dependency update.
+  - No runtime source or frozen conformance/vector changes, package version bump, publish, merge or deployment.
+- Files likely touched: `package.json`, `package-lock.json`, test-runner configuration only if migration requires it, and this task record. Draft PR only.
+
 ## T1: Cross-implementation known-answer vectors for scheme 3 (issue #15)
 
 - Status: in progress (PR #24)
