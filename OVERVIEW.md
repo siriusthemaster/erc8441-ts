@@ -24,6 +24,7 @@ Saved pin verification log: [`docs/pins-check.log`](docs/pins-check.log).
 | `tests/coverage.test.ts` | Export coverage | Public module export completeness |
 | `tests/derive.test.ts` | Key derivation | Deterministic 128-byte seed expansion |
 | `tests/differential.scheme3.test.ts` | Differential scheme 3 | Cross-check against reference vectors |
+| `tests/doc-links.test.ts` | Doc links | Runs `scripts/check-doc-links.mjs`: the "What proofs and tests do not cover" section and paired Etherscan and Sourcify links pass, fixtures missing either fail |
 | `tests/differential.test.ts` | Differential checks | Cross-check against independent derivations |
 | `tests/eip8141-claimkey.test.ts
 - `tests/eip8141-default-keyed.test.ts` — EIP-8141 PR 12975 default keyed account slots/selectors and PR 12999 two-tier gas caps` | EIP-8141 claim keys | Frame claim-key derivation and separation |
