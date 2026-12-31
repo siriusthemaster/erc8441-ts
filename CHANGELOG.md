@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+Fixed (storage guards, saved values hidden after one failed write)
+- `safeLocalStorage`, `safeIndexedDB` and `guardStorage` stopped reading the storage after the first failure, so one write over quota made every value saved by an earlier session read as `null`. Reads now still go to the storage; values written or removed in this session win, and a value read earlier is served if reads fail too. As before, nothing more is written after the first failure.
+- `safeIndexedDB` treated a write as saved when its request succeeded. It now waits for the transaction to commit, so an abort at commit (over quota) counts as a failure. Test: `tests/safe-storage-regression.test.ts`.
+
 Fixed (scanKeyHistory, multiple chains)
 - `scanKeyHistory` deduplicated by stealth address only, so the same announcement seen on two chains with a `chainId` each (ERC-8441 section 2.5) gave one hit and the second chain's payment was dropped, for the current and for stale key generations. It now keys by `chainId` when present, and address, like `scanAnnouncements` and `scanLog`. A feed without `chainId` behaves as before. Test: `tests/multichain-dedup.test.ts`, fails on the old code.
 

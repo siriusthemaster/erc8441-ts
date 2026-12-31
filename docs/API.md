@@ -3796,7 +3796,7 @@ Wraps `localStorage`, or an explicit `SyncStorageLike`, in try/catch and falls b
 function safeLocalStorage(backing?: SyncStorageLike | null): SafeSyncStorage;
 ```
 
-- Throws: nothing. Storage failures switch the wrapper to the in-memory fallback.
+- Throws: nothing. After the first storage failure writes stay in memory; values saved earlier are still read from the storage.
 - Scheme: none
 
 ### `safeIndexedDB`
@@ -3807,7 +3807,7 @@ Wraps IndexedDB key-value access in try/catch and falls back to an in-memory `Ma
 function safeIndexedDB(opts?: SafeIndexedDBOptions): SafeAsyncStorage;
 ```
 
-- Throws: nothing. Storage failures switch the wrapper to the in-memory fallback.
+- Throws: nothing. After the first storage failure writes stay in memory; values saved earlier are still read from the storage.
 - Scheme: none
 
 ### `guardStorage`
@@ -3818,7 +3818,7 @@ Wraps any synchronous or asynchronous key-value storage in try/catch and falls b
 function guardStorage(storage: AsyncStorageLike): SafeAsyncStorage;
 ```
 
-- Throws: nothing. Storage failures switch the wrapper to the in-memory fallback.
+- Throws: nothing. After the first storage failure writes stay in memory; values saved earlier are still read from the storage.
 - Scheme: none
 
 ### `SyncStorageLike`
@@ -3866,7 +3866,7 @@ type AsyncStorageLike = {
 
 ### `SafeAsyncStorage`
 
-The asynchronous store returned by `guardStorage` and `safeIndexedDB`. `isUsingFallback()` is true once the wrapper has switched to its in-memory `Map`.
+The asynchronous store returned by `guardStorage` and `safeIndexedDB`. `isUsingFallback()` is true after the first storage failure, when writes stay in memory.
 
 ```ts
 type SafeAsyncStorage = {
