@@ -37,3 +37,6 @@ jobs:
 
       - name: API docs match the exports
         run: node scripts/check-api-docs.mjs
+
+      - name: llms.txt commands and paths exist
+        run: node scripts/check-llms.mjs
