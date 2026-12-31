@@ -2123,7 +2123,7 @@ function metaAddressHash(metaAddress: Uint8Array): Hex;
 
 ### `scanKeyHistory`
 
-Scan announcements under every generation. A match under a non-current generation is a payment made from a stale cached meta-address: it is returned with `stale: true` so the wallet can tell the user, and so the sender can be asked to refresh.
+Scan announcements under every generation. A match under a non-current generation is a payment made from a stale cached meta-address: it is returned with `stale: true` so the wallet can tell the user, and so the sender can be asked to refresh. Deduplicated by `(chainId, stealthAddress)` when `chainId` is present, or by stealth address for single-chain feeds.
 
 ```ts
 function scanKeyHistory(history: KeyHistory, announcements: Iterable<AnnouncementFields>): HistoryMatch[];
@@ -3783,4 +3783,427 @@ function protocolProofFloorGas(proofBytes: number): number;
 ```
 
 - Throws: `invalid-length`.
+- Scheme: none
+
+
+## Privacy browser storage guards
+
+### `safeLocalStorage`
+
+Wraps `localStorage`, or an explicit `SyncStorageLike`, in try/catch and falls back to an in-memory `Map` when the backing store is missing or throws. Safe when reading `globalThis.localStorage` itself throws `SecurityError`, as privacy browsers, private windows and sandboxed iframes can do. Writes are also kept in memory, so a later read still returns a value written before the fallback.
+
+```ts
+function safeLocalStorage(backing?: SyncStorageLike | null): SafeSyncStorage;
+```
+
+- Throws: nothing. After the first storage failure writes stay in memory; values saved earlier are still read from the storage.
+- Scheme: none
+
+### `safeIndexedDB`
+
+Wraps IndexedDB key-value access in try/catch and falls back to an in-memory `Map` when `indexedDB` is missing, `open()` fails, or a transaction fails. Safe when reading `globalThis.indexedDB` throws `SecurityError`. Defaults are database `erc8441-ts` and object store `kv`.
+
+```ts
+function safeIndexedDB(opts?: SafeIndexedDBOptions): SafeAsyncStorage;
+```
+
+- Throws: nothing. After the first storage failure writes stay in memory; values saved earlier are still read from the storage.
+- Scheme: none
+
+### `guardStorage`
+
+Wraps any synchronous or asynchronous key-value storage in try/catch and falls back to an in-memory `Map` when `get`, `set` or `delete` throws or rejects.
+
+```ts
+function guardStorage(storage: AsyncStorageLike): SafeAsyncStorage;
+```
+
+- Throws: nothing. After the first storage failure writes stay in memory; values saved earlier are still read from the storage.
+- Scheme: none
+
+### `SyncStorageLike`
+
+The `localStorage` methods used by `safeLocalStorage`.
+
+```ts
+type SyncStorageLike = {
+    getItem(key: string): string | null;
+    setItem(key: string, value: string): void;
+    removeItem(key: string): void;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `SafeSyncStorage`
+
+A `SyncStorageLike` plus `isUsingFallback()`, which is true once a storage access failed or no backing storage was available.
+
+```ts
+type SafeSyncStorage = SyncStorageLike & {
+    isUsingFallback(): boolean;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `AsyncStorageLike`
+
+A synchronous or asynchronous key-value store accepted by `guardStorage`. `delete` is optional.
+
+```ts
+type AsyncStorageLike = {
+    get(key: string): string | null | undefined | Promise<string | null | undefined>;
+    set(key: string, value: string): void | Promise<void>;
+    delete?(key: string): void | Promise<void>;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `SafeAsyncStorage`
+
+The asynchronous store returned by `guardStorage` and `safeIndexedDB`. `isUsingFallback()` is true after the first storage failure, when writes stay in memory.
+
+```ts
+type SafeAsyncStorage = {
+    get(key: string): Promise<string | null>;
+    set(key: string, value: string): Promise<void>;
+    delete(key: string): Promise<void>;
+    isUsingFallback(): boolean;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `IndexedDBFactoryLike`
+
+The `indexedDB.open` surface used by `safeIndexedDB`.
+
+```ts
+type IndexedDBFactoryLike = {
+    open(name: string, version?: number): MinimalIDBOpenRequest;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `SafeIndexedDBOptions`
+
+Options for `safeIndexedDB`. `factory` overrides the guarded `globalThis.indexedDB`, including `null` to force the in-memory fallback.
+
+```ts
+type SafeIndexedDBOptions = {
+    dbName?: string;
+    storeName?: string;
+    factory?: IndexedDBFactoryLike | null;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+## PQ stealth account derivation
+
+### `VERIFIED_PQ_DEPLOYMENTS`
+
+Pinned chainId to `{ registryAddress, configHash }` map required before deriving or displaying a PQ stealth receive meta-address.
+
+```ts
+const VERIFIED_PQ_DEPLOYMENTS: Readonly<Record<number, Readonly<{
+    registryAddress: string;
+    configHash: string;
+}>>>;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: 3
+
+### `EPH_PQ_SNAP_MANIFEST`
+
+Local-only MetaMask Snap manifest for ERC-8441 PQ stealth receive derivation (explicitly without network access endowment).
+
+```ts
+const EPH_PQ_SNAP_MANIFEST: {
+    readonly version: "0.1.0";
+    readonly proposedName: "ephemeral PQ Stealth Receive";
+    readonly description: "Local-only ERC-8441 post-quantum stealth receive derivation and view-key compliance export.";
+    readonly initialPermissions: {
+        readonly snap_dialog: {};
+        readonly snap_getBip32Entropy: readonly [{
+            readonly path: readonly ["m", "44'", "60'"];
+            readonly curve: "secp256k1";
+        }];
+    };
+    readonly rpcMethods: readonly ["eph_getPqStealthMetaAddress", "eph_verifyDeploymentConfig", "eph_exportViewProof"];
+};
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: 3
+
+### `verifyDeploymentConfig`
+
+Verifies `chainId`, `registryAddress`, and `configHash` against `VERIFIED_PQ_DEPLOYMENTS` before any stealth receive address may be derived or displayed.
+
+```ts
+function verifyDeploymentConfig(cfg: VerifiedDeploymentConfig): void;
+```
+
+- Throws: `Error` when `chainId`, `registryAddress`, or `configHash` does not match a pinned deployment.
+- Scheme: 3
+
+### `derivePqStealthMetaAddress`
+
+Pure local deterministic ERC-8441 PQ stealth receive meta-address derivation with zero outbound I/O, storage writes, or clipboard writes.
+
+```ts
+function derivePqStealthMetaAddress(masterSeedHex: string, accountIndex: number, cfg: VerifiedDeploymentConfig): PqStealthMetaAddress;
+```
+
+- Throws: `Error` on unverified deployment config, malformed `masterSeedHex`, or negative/non-integer `accountIndex`.
+- Scheme: 3
+
+### `VerifiedDeploymentConfig`
+
+Pinned chain and deployment configuration passed to `verifyDeploymentConfig` and `derivePqStealthMetaAddress`.
+
+```ts
+interface VerifiedDeploymentConfig {
+    chainId: number;
+    registryAddress: string;
+    schemeId: 8441 | 8442;
+    configHash: string;
+}
+```
+
+- Throws: nothing, it is a type.
+- Scheme: 3
+
+### `PqStealthMetaAddress`
+
+Result of `derivePqStealthMetaAddress`, containing the stealth URI, commitment, view tag key, and PQ security boundary notice.
+
+```ts
+interface PqStealthMetaAddress {
+    uri: string;
+    chainId: number;
+    schemeId: 8441 | 8442;
+    kemReceiveKeyCommitment: string;
+    viewTagKey: string;
+    pqBoundaryNotice: string;
+}
+```
+
+- Throws: nothing, it is a type.
+- Scheme: 3
+
+## Strict Verifier Adapter, RPC Inclusion Harness, and TXPARAM Selectors
+
+### `ERC1271_MAGIC_VALUE`
+
+Standard ERC-1271 magic return value `0x1626ba7e`.
+
+```ts
+const ERC1271_MAGIC_VALUE: `0x${string}`;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `ERC7913_MAGIC_VALUE`
+
+Standard ERC-7913 magic return value `0x024ad318`.
+
+```ts
+const ERC7913_MAGIC_VALUE: `0x${string}`;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `EIP8141_MASTER_TXPARAM_SELECTORS`
+
+Defined `TXPARAM` selectors on EIP-8141 master (excluding `0x08` and `0x10`).
+
+```ts
+const EIP8141_MASTER_TXPARAM_SELECTORS: Readonly<Record<number, string>>;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `EXEC_SPECS_PR4209_EXTRA_TXPARAM_SELECTORS`
+
+Extra `TXPARAM` selectors (`0x08` and `0x10`) present in execution-specs PR 4209 that halt on EIP-8141 master.
+
+```ts
+const EXEC_SPECS_PR4209_EXTRA_TXPARAM_SELECTORS: Readonly<Record<number, string>>;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `createStrictVerifierAdapter`
+
+Wraps a raw verifier and throws `StealthError` on `false`, wrong `bytes4`, empty return data, or reverts.
+
+```ts
+function createStrictVerifierAdapter<TInput>(rawVerifier: (input: TInput) => RawVerifierResult, mode: StrictVerifierMode): (input: TInput) => StrictVerifierOutcome;
+```
+
+- Throws: nothing. The returned function throws `invalid-abi` when the underlying verifier reverts, returns `false`, returns the wrong `bytes4` magic value, returns empty data where a magic value is required, or returns malformed data.
+- Scheme: none
+
+### `checkRpcVsBlockInclusion`
+
+Compares load-balanced RPC acceptance against local client validation and canonical block inclusion.
+
+```ts
+function checkRpcVsBlockInclusion(params: {
+    rawTx: `0x${string}`;
+    sendViaRpc: (rawTx: `0x${string}`) => Promise<{
+        accepted: true;
+        txHash: `0x${string}`;
+    } | {
+        accepted: false;
+        error: string;
+    }>;
+    validateLocally: (rawTx: `0x${string}`) => Promise<{
+        accepted: boolean;
+        reason?: string;
+    }>;
+    checkBlockInclusion: (txHash: `0x${string}`) => Promise<{
+        included: boolean;
+        reason?: string;
+    }>;
+}): Promise<RpcInclusionCheckResult>;
+```
+
+- Throws: nothing itself. A rejection from one of the callbacks is passed on.
+- Scheme: none
+
+### `evaluateTxParamSelector`
+
+Evaluates a `TXPARAM` selector against `eip8141-master` or `exec-specs-pr4209`, halting on `0x08` and `0x10` on master.
+
+```ts
+function evaluateTxParamSelector(selector: number, profile?: TxParamSpecProfile): TxParamEvalResult;
+```
+
+- Throws: nothing. An undefined or out-of-range selector is returned as a halted result.
+- Scheme: none
+
+### `detectTxParamSelectorMismatch`
+
+Detects divergence between EIP-8141 master and execution-specs PR 4209 for a given `TXPARAM` selector.
+
+```ts
+function detectTxParamSelectorMismatch(selector: number): {
+    selector: number;
+    master: TxParamEvalResult;
+    execSpecsPr4209: TxParamEvalResult;
+    diverges: boolean;
+};
+```
+
+- Throws: nothing. An undefined or out-of-range selector is returned as a halted result.
+- Scheme: none
+
+### `StrictVerifierMode`
+
+Verifier return-value convention: `boolean`, `erc1271`, `erc7913`, or `revert-only`.
+
+```ts
+type StrictVerifierMode = 'boolean' | 'erc1271' | 'erc7913' | 'revert-only';
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `RawVerifierResult`
+
+Raw outcome returned by an underlying verifier call.
+
+```ts
+type RawVerifierResult = {
+    reverted: true;
+    reason?: string;
+} | {
+    reverted: false;
+    returnData: boolean | `0x${string}` | Uint8Array | null | undefined;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `StrictVerifierOutcome`
+
+Validated outcome returned by `createStrictVerifierAdapter`.
+
+```ts
+type StrictVerifierOutcome = {
+    valid: true;
+    mode: StrictVerifierMode;
+    matchedReturn: boolean | `0x${string}` | 'empty';
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `RpcInclusionCheckResult`
+
+Result object produced by `checkRpcVsBlockInclusion`.
+
+```ts
+type RpcInclusionCheckResult = {
+    txHash: `0x${string}`;
+    acceptedByRpc: boolean;
+    acceptedByLocalClient: boolean;
+    includedInBlock: boolean;
+    mismatch: boolean;
+    reason?: string;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `TxParamSpecProfile`
+
+Target spec profile for `TXPARAM` evaluation: `eip8141-master` or `exec-specs-pr4209`.
+
+```ts
+type TxParamSpecProfile = 'eip8141-master' | 'exec-specs-pr4209';
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `TxParamEvalResult`
+
+Evaluation result indicating whether a `TXPARAM` selector is defined or halting.
+
+```ts
+type TxParamEvalResult = {
+    defined: true;
+    halted: false;
+    selector: number;
+    name: string;
+} | {
+    defined: false;
+    halted: true;
+    selector: number;
+    reason: string;
+};
+```
+
+- Throws: nothing, it is a type.
 - Scheme: none

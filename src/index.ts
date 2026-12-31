@@ -268,3 +268,40 @@ export {
   validateFrameTxGasLimits,
 } from './eip8141.ts';
 export type { FrameGasLimitEntry, FrameTxGasLimitCheck, FrameTxGasLimitInput } from './eip8141.ts';
+export {
+  derivePqStealthMetaAddress,
+  EPH_PQ_SNAP_MANIFEST,
+  VERIFIED_PQ_DEPLOYMENTS,
+  verifyDeploymentConfig,
+} from './pq-stealth-accounts.ts';
+export type { PqStealthMetaAddress, VerifiedDeploymentConfig } from './pq-stealth-accounts.ts';
+
+export { guardStorage, safeIndexedDB, safeLocalStorage } from './safeStorage.ts';
+export type {
+  AsyncStorageLike,
+  IndexedDBFactoryLike,
+  SafeAsyncStorage,
+  SafeIndexedDBOptions,
+  SafeSyncStorage,
+  SyncStorageLike,
+} from './safeStorage.ts';
+
+
+export {
+  ERC1271_MAGIC_VALUE,
+  ERC7913_MAGIC_VALUE,
+  EIP8141_MASTER_TXPARAM_SELECTORS,
+  EXEC_SPECS_PR4209_EXTRA_TXPARAM_SELECTORS,
+  createStrictVerifierAdapter,
+  checkRpcVsBlockInclusion,
+  evaluateTxParamSelector,
+  detectTxParamSelectorMismatch,
+} from './strict-verifier.ts';
+export type {
+  StrictVerifierMode,
+  RawVerifierResult,
+  StrictVerifierOutcome,
+  RpcInclusionCheckResult,
+  TxParamSpecProfile,
+  TxParamEvalResult,
+} from './strict-verifier.ts';

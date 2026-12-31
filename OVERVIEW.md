@@ -51,6 +51,7 @@ Saved pin verification log: [`docs/pins-check.log`](docs/pins-check.log).
 | `tests/pq-160.test.ts` | 160-bit PQ profile | 160-bit security level parameter checks |
 | `tests/privacy.test.ts` | Privacy invariants | Unlinkability and view-tag leakage bounds |
 | `tests/receiver.test.ts` | Receiver handle | Key-holding receiver lifecycle and `close()` |
+| `tests/regression-hex-multicall-lock-fork.test.ts` | Input and batch regressions | Odd-length hex rejected, string schemeId/chainId never read as a number, failed scheme read reported in `errors` with its cursor kept, per-chain dedup keys |
 | `tests/retired-suite.test.ts` | Retired suites | Downgrade and retired suite rejection |
 | `tests/roundtrip.property.test.ts` | Property tests | `fast-check` randomized send/scan/spend roundtrips |
 | `tests/scanner.test.ts` | Scanner | Batch announcement scanning and filtering |
@@ -61,6 +62,10 @@ Saved pin verification log: [`docs/pins-check.log`](docs/pins-check.log).
 | `tests/spec-coverage.test.ts` | Spec coverage | Automated spec requirement mapping |
 | `tests/spec-trace.test.ts` | Spec trace | Requirement-to-test trace verification |
 | `tests/stale-meta.test.ts` | Stale meta-address | Detection of stale/rotated recipient keys |
+| `tests/strict-verifier-and-txparam.test.ts` | Strict verifier and TXPARAM | Fail-closed verifier returns, RPC acceptance vs block inclusion, and TXPARAM 0x08/0x10 negative checks |
 | `tests/vector-generator-complete.test.ts` | Vector completeness | Ensures all vector sections are emitted |
 | `tests/verifier-pin.test.ts` | Verifier pin | Address + codehash + parameter-set pinning |
+| `tests/safe-storage.test.ts` | Privacy-browser storage guards | `try/catch` wrappers for `localStorage`, `indexedDB`, and async storage with in-memory fallback |
+| `tests/safe-storage-regression.test.ts` | Storage guards after a failure | Saved values stay readable after a failed write, no writes after the first failure, IndexedDB commit aborts |
 | `tests/verify-pins.test.ts` | Pin integrity | Runs `scripts/verify-pins.mjs` and checks `OVERVIEW.md` coverage |
+| `tests/wallet-kit.test.ts` | Wallet adapter kit | Zero outbound calls and zero writes during meta-address and receive address derivation for four wallet skeletons, plus scan and spend key behaviour || `tests/pq-stealth-accounts.test.ts` | ERC-8441 PQ stealth accounts | PR #494 zero-I/O derivation, verified deployment config gate, and PQ receive boundary checks |

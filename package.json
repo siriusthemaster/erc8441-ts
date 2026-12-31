@@ -29,6 +29,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./wallet-kit": {
+      "types": "./dist/wallet-kit/index.d.ts",
+      "import": "./dist/wallet-kit/index.js"
     }
   },
   "scripts": {
@@ -47,13 +51,17 @@
     "lint:fix": "eslint . --fix",
     "vectors": "node scripts/gen-vectors.mjs",
     "vectors:check": "node scripts/gen-vectors.mjs --check",
-    "verify:pins": "node scripts/verify-pins.mjs"
+    "verify:pins": "node scripts/verify-pins.mjs",
+    "wallet-kit:demo": "node scripts/wallet-kit-demo.ts",
+    "wallet-kit:check": "vitest run tests/wallet-kit.test.ts && node scripts/check-llms.mjs",
+    "check:llms": "node scripts/check-llms.mjs"
   },
   "engines": {
     "node": "^20.19.0 || ^22.13.0 || >=24"
   },
   "files": [
     "dist",
+    "llms.txt",
     "LICENSE",
     "README.md",
     "CHANGELOG.md"
