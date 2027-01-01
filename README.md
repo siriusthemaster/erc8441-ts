@@ -141,7 +141,7 @@ for (const log of logs) {
 | `backupSeedToWords`, `wordsToBackupSeed`, `generateBackupSeed` | recipient | the 32-byte backup seed `E` as 24 BIP-39 words |
 | `deriveBackup(E, account)` | recipient | one backup for two things: the ERC-8543 recovery entry and the scheme 3 keys |
 | `deriveRecoveryKey`, `deriveRotationSecret`, `recoveryCommitment`, `rotationHash`, `sealHash`, `registerDigest`, `encodeRecoveryRegister` | recipient | ERC-8543 values and calldata (built only, nothing is sent) |
-| `chooseScheme(entries)`, `DEFAULT_SCHEME_ID` | sender | scheme 3 by default from fresh ERC-6538 entries. Falls back to a scheme 1 entry and returns the note `classical-only discovery privacy` |
+| `chooseScheme(entries)`, `DEFAULT_SCHEME_ID` | sender | scheme 3 by default from fresh ERC-6538 entries. Falls back to a scheme 1 entry, with the note `classical-only discovery privacy`, only when scheme 3 is not registered. Throws on a broken scheme 3 entry |
 | `discoveryPrivacy(schemeId)`, `CLASSICAL_ONLY_NOTE` | both | what protects discovery under a scheme (`hybrid` or `classical-only`). `spendingPostQuantum` is always `false` |
 | `checkRecipientPoisoning(recipient, getCode)`, `classifyRecipientCode`, `parseDelegation`, `getCodeFromProvider`, `KNOWN_POISONING_DELEGATES` | sender | EIP-7702 address poisoning check: read `eth_getCode` before showing a recipient from history and warn when it delegates (`0xef0100` and delegate) to a known poisoning delegate |
 | `paymentTotal`, `cycleTotal`, `eip7976SignatureFloorGas`, leanSPHINCS estimate constants | both | estimates only: unaggregated leanSPHINCS spend calldata-floor gas from qu0b on ethereum/pm#2328, kept apart from measured receipts |
@@ -168,7 +168,7 @@ Errors are `StealthError` with a stable `code`. Malformed announcements are neve
 
 ## Scheme 3 by default
 
-New code should pay to and register under scheme 3. `chooseScheme` picks scheme 3 when the recipient has a valid scheme 3 entry and only falls back to scheme 1 with the note `classical-only discovery privacy`. Under both schemes the one-time address is a secp256k1 key, so spending is classical: `discoveryPrivacy(...).spendingPostQuantum` is always `false`.
+New code should pay to and register under scheme 3. `chooseScheme` picks scheme 3 when the recipient has a valid scheme 3 entry and only falls back to scheme 1, with the note `classical-only discovery privacy`, when there is no scheme 3 entry. A scheme 3 entry that does not decode throws, as in `selectSuite`. Under both schemes the one-time address is a secp256k1 key, so spending is classical: `discoveryPrivacy(...).spendingPostQuantum` is always `false`.
 
 ## EIP-7702 address poisoning
 

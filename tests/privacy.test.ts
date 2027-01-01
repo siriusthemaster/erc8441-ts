@@ -5,10 +5,12 @@ import {
   DEFAULT_SCHEME_ID,
   discoveryPrivacy,
   generateKeys,
+  MLKEM768_LEGACY_SUITE,
   SCHEME_ID,
 } from '../src/index.ts';
 
-const keys = generateKeys(Uint8Array.from({ length: 128 }, (_, i) => i + 1));
+const seed = Uint8Array.from({ length: 128 }, (_, i) => i + 1);
+const keys = generateKeys(seed);
 const pqMeta = keys.metaAddress;
 const s1Meta = new Uint8Array(66).fill(2);
 
@@ -46,9 +48,23 @@ describe('scheme 3 by default, classical-only note for scheme 1', () => {
     expect(c?.note).toBe(CLASSICAL_ONLY_NOTE);
   });
 
-  it('chooseScheme skips a malformed scheme 3 entry and returns null when nothing is usable', () => {
-    expect(chooseScheme(new Map([[3, new Uint8Array(10)], [1, s1Meta]]))?.schemeId).toBe(1);
+  it('chooseScheme returns null when nothing is registered or the scheme 1 entry is malformed', () => {
     expect(chooseScheme(new Map([[1, new Uint8Array(65)]]))).toBeNull();
+    expect(chooseScheme(new Map([[1, new Uint8Array(66).fill(0xff)]]))).toBeNull();
     expect(chooseScheme(new Map())).toBeNull();
+  });
+
+  // An entry registered before 0.4.0 (ML-KEM-768) is a real one that no longer decodes under scheme 3.
+  const oldMeta = generateKeys(seed, MLKEM768_LEGACY_SUITE).metaAddress;
+  const badPoint = pqMeta.slice();
+  badPoint[0] = 0x04;
+
+  it.each([
+    ['an ML-KEM-768 entry from before 0.4.0', oldMeta],
+    ['a wrong length', new Uint8Array(10)],
+    ['an invalid spending point', badPoint],
+  ])('chooseScheme never downgrades past a broken scheme 3 entry: %s', (_, broken) => {
+    expect(() => chooseScheme(new Map([[3, broken], [1, s1Meta]]))).toThrow(expect.objectContaining({ code: 'downgrade-refused' }));
+    expect(() => chooseScheme(new Map([[3, broken]]))).toThrow(expect.objectContaining({ code: 'invalid-meta-address' }));
   });
 });

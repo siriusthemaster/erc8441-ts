@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+Fixed (`chooseScheme`, silent downgrade to scheme 1; behaviour change)
+- `chooseScheme` paid under scheme 1 when the recipient's scheme 3 entry did not decode, for example an ML-KEM-768 entry registered before 0.4.0. It now throws `downgrade-refused` (or `invalid-meta-address` without a valid scheme 1 entry), like `selectSuite`. An absent or empty scheme 3 entry still falls back with the note.
+- It also returned any 66 bytes as a scheme 1 entry. Both halves must now be valid compressed points. Test: `tests/privacy.test.ts`.
+
+## 0.5.0 (1 January 2027)
+
 Fixed (storage guards, saved values hidden after one failed write)
 - `safeLocalStorage`, `safeIndexedDB` and `guardStorage` stopped reading the storage after the first failure, so one write over quota made every value saved by an earlier session read as `null`. Reads now still go to the storage; values written or removed in this session win, and a value read earlier is served if reads fail too. As before, nothing more is written after the first failure.
 - `safeIndexedDB` treated a write as saved when its request succeeded. It now waits for the transaction to commit, so an abort at commit (over quota) counts as a failure. Test: `tests/safe-storage-regression.test.ts`.

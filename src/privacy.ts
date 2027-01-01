@@ -1,5 +1,5 @@
 import { StealthError } from './errors.ts';
-import { decodeMetaAddress } from './meta.ts';
+import { selectSuite } from './selection.ts';
 import { SCHEME_3 } from './suite.ts';
 
 /** The scheme new code should use by default: ERC-8441 scheme 3 (hybrid ML-KEM-768 + secp256k1). */
@@ -49,29 +49,23 @@ export type SchemeChoice = DiscoveryPrivacy & { metaAddress: Uint8Array };
 
 /**
  * Sender-side choice with scheme 3 as the default. Takes fresh ERC-6538 entries keyed by
- * `schemeId`, returns scheme 3 when the recipient has a valid scheme 3 entry, falls back to a
- * 66-byte scheme 1 entry with {@link CLASSICAL_ONLY_NOTE}, or `null` when neither is usable.
+ * `schemeId`, returns scheme 3 when the recipient has a valid scheme 3 entry, falls back to a valid
+ * scheme 1 entry with {@link CLASSICAL_ONLY_NOTE} when scheme 3 is not registered, or `null` when
+ * there is no valid scheme 1 entry either.
+ *
+ * A non-empty scheme 3 entry that does not decode (for example an ML-KEM-768 one from before 0.4.0)
+ * still counts as registered, as in {@link selectSuite}: this throws `downgrade-refused` when there
+ * is a valid scheme 1 entry, else `invalid-meta-address`, and never quietly pays under scheme 1.
  */
 export function chooseScheme(entries: ReadonlyMap<number, Uint8Array | null>): SchemeChoice | null {
-  const pq = entries.get(DEFAULT_SCHEME_ID);
+  const hybrid = selectSuite(entries, [SCHEME_3]);
 
-  if (pq !== null && pq !== undefined && pq.length > 0) {
-    try {
-      decodeMetaAddress(pq, SCHEME_3);
-
-      return { ...discoveryPrivacy(DEFAULT_SCHEME_ID), metaAddress: pq.slice() };
-    } catch (error) {
-      if (!(error instanceof StealthError)) {
-        throw error;
-      }
-    }
+  if (hybrid !== null) {
+    return { ...discoveryPrivacy(DEFAULT_SCHEME_ID), metaAddress: hybrid.metaAddress };
   }
 
-  const classical = entries.get(SCHEME_1_ID);
+  // The call above threw for a broken scheme 3 entry, so here scheme 3 is not registered at all.
+  const classical = selectSuite(entries, [SCHEME_3], { allowClassicalFallback: true });
 
-  if (classical !== null && classical !== undefined && classical.length === SCHEME_1_META_ADDRESS_LENGTH) {
-    return { ...discoveryPrivacy(SCHEME_1_ID), metaAddress: classical.slice() };
-  }
-
-  return null;
+  return classical === null ? null : { ...discoveryPrivacy(SCHEME_1_ID), metaAddress: classical.metaAddress };
 }
