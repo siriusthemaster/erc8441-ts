@@ -2345,13 +2345,13 @@ type PoisoningCheck = {
 
 ### `chooseScheme`
 
-Sender-side choice with scheme 3 as the default. Returns scheme 3 for a valid scheme 3 entry, else a 66-byte scheme 1 entry with `CLASSICAL_ONLY_NOTE`, or `null` when neither is usable.
+Sender-side choice with scheme 3 as the default. Returns scheme 3 for a valid scheme 3 entry, a valid scheme 1 entry with `CLASSICAL_ONLY_NOTE` when scheme 3 is not registered, or `null` when there is no valid scheme 1 entry either. A scheme 3 entry that does not decode is an error, never a fallback.
 
 ```ts
 function chooseScheme(entries: ReadonlyMap<number, Uint8Array | null>): SchemeChoice | null;
 ```
 
-- Throws: nothing.
+- Throws: `downgrade-refused`, `invalid-meta-address`.
 - Scheme: 1 and 3
 
 ### `discoveryPrivacy`
