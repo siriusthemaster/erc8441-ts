@@ -13,7 +13,10 @@ export type StealthErrorCode =
   | 'downgrade-refused'
   | 'unsupported-backup'
   | 'backup-checksum'
-  | 'unpinned-verifier';
+  | 'unpinned-verifier'
+  | 'unverified-deployment'
+  | 'export-refused'
+  | 'adapter-closed';
 
 /** Every failure this package throws on purpose. `code` is stable, `message` is for humans. */
 export class StealthError extends Error {

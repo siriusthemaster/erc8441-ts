@@ -152,6 +152,20 @@ Metadata is unauthenticated (ERC-8441 Section 3). Anyone can copy a pending anno
 
 Errors are `StealthError` with a stable `code`. Malformed announcements are never errors: they are skips. Malformed caller keys always are.
 
+## Wallet adapter and ERC-5564 migration
+
+`createWalletAdapter` gives a wallet one interface for the receive side: offline meta-address creation, scanning, payment preparation and explicit export. ML-KEM-1024 (schemeId 3) is the default; `{ kem: 'ML-KEM-768' }` opts in to the schemeId 3 wire format from before ERC-8441 PR 2410 (receive, scan, export and restore only: new payments always use ML-KEM-1024). `{ erc5564: { spendingKey, viewingKey, kemSecret } }` migrates an existing ERC-5564 schemeId 1 wallet: the old secp256k1 keys stay, the KEM seed comes from a separate 32-byte secret, and the adapter keeps finding schemeId 1 payments next to the new ones. The adapter never touches the network or storage: it builds the JSON-RPC requests (`deploymentProbe`, `logFilters`, `registerRequest`, `clearLegacyRequest`, `preparePayment`) and scans the logs the caller hands back. Nothing is displayed and nothing is scanned until `useDeployment(pin, observation)` has checked the chain id and the Announcer and Registry code hashes. Secrets leave only through `export(kind, { confirm })` with the phrase in `EXPORT_CONFIRMATIONS`. `status()` is one forward-only status line and `actions()` gives every disabled action its reason. Run `npm run example:adapter` for an offline walkthrough. Details and the recorded acceptance checks: [docs/WALLET-ADAPTER.md](docs/WALLET-ADAPTER.md).
+
+### What proofs and tests do not cover (wallet adapter)
+
+- No formal proof covers the adapter, the ERC-5564 migration or the scheme 1 scanner. The tests are example based: canonical vectors, an independent ERC-5564 SDK (ScopeLift stealth-address-sdk 1.0.0-beta.5) for six schemeId 1 payments, and one local anvil story.
+- The anvil restore runs on a fresh local anvil chain (chain id 31337), not on a fork of any public network, with mock Announcer and Registry code installed at the canonical addresses (`tests/fixtures/erc5564-mocks.json`). The real singletons and real RPC behaviour (log limits, reorgs, pruned nodes, rate limits) are not exercised.
+- The deployment gate checks what the caller observed. It cannot tell whether the node that answered `eth_chainId` and `eth_getCode` is honest; the pin (chain id, addresses, code hashes) is the integrator's to get right.
+- The zero I/O check stubs the browser and Node entry points it names (fetch, XMLHttpRequest, WebSocket, EventSource, IndexedDB, local and session storage, caches, clipboard, fs writes, node sockets) and scans the adapter import closure as text. It does not cover side channels, a hostile dependency or a runtime that exposes another I/O API.
+- `close()` overwrites the buffers the adapter owns. JavaScript gives no guarantee that no other copy exists (engine copies, garbage not yet collected, values the caller exported).
+- The migration KEM secret must be fresh randomness. Nothing can check that a caller did not derive it from the secp256k1 keys; if it was, a quantum attacker who solves the published `viewing_pk` also gets the KEM key. A migrated meta-address shares `spending_pk` and `viewing_pk` with the old schemeId 1 meta-address, so the two are linkable by design.
+- No timing or constant-time claim is made for the scheme 1 path or the adapter, beyond what the noble libraries provide.
+
 ## Scheme 3 by default
 
 New code should pay to and register under scheme 3. `chooseScheme` picks scheme 3 when the recipient has a valid scheme 3 entry and only falls back to scheme 1 with the note `classical-only discovery privacy`. Under both schemes the one-time address is a secp256k1 key, so spending is classical: `discoveryPrivacy(...).spendingPostQuantum` is always `false`.

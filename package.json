@@ -46,6 +46,7 @@
     "conformance:tacit": "node conformance/run.ts conformance/adapters/tacit.ts",
     "bench": "node bench/run.ts 7 bench/results.json",
     "build": "tsc",
+    "example:adapter": "node examples/wallet-adapter.ts",
     "typecheck": "tsc --noEmit --pretty false",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
@@ -85,6 +86,7 @@
     "fast-check": "4.11.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.46.4",
+    "viem": "^2.58.19",
     "vitest": "^3.0.0"
   }
 }
