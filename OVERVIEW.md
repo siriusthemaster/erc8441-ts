@@ -16,6 +16,11 @@ Saved pin verification log: [`docs/pins-check.log`](docs/pins-check.log).
 
 | Test file | Area / Spec | Key invariants covered |
 | --- | --- | --- |
+| `tests/adapter.test.ts` | Wallet adapter (E-169) | Adapter output equals `conformance/generated.json`, `tests/vectors/derivation-v1.json` (ML-KEM-1024 and ML-KEM-768) and the ScopeLift schemeId 1 vectors byte for byte; deployment gate before display or scan; confirmed export only; close wipes; forward-only status line and disabled-action reasons; no ML-KEM-768 downgrade |
+| `tests/adapter-zero-io.test.ts` | Wallet adapter zero I/O (E-169) | Derivation, display, scanning, payment preparation and export make zero calls to fetch, XMLHttpRequest, WebSocket, IndexedDB, local and session storage, caches, clipboard, fs writes and node sockets; static check of the adapter import closure |
+| `tests/adapter-anvil-recovery.test.ts` | Wallet adapter anvil restore (E-169) | Local anvil 31337 (not a fork): ERC-5564 wallet paid, migrated, paid under ML-KEM-1024, legacy entry cleared, stale schemeId 1 payment; after 2000+ blocks keys alone restore all payments and sweep; foreign keys find none; wrong KEM secret finds only classical payments; ML-KEM-768 legacy payment isolated |
+| `tests/adapter-example.test.ts` | Wallet adapter example (E-169) | `examples/wallet-adapter.ts` runs offline, exits 0, keeps one forward-only status line |
+| `tests/erc5564-migration.test.ts` | ERC-5564 migration (E-169) | schemeId 1 meta-address, payment, scan and stealth key equal an independent SDK byte for byte; migration keeps the secp256k1 keys, needs a separate KEM secret, descriptor check |
 | `tests/agility.test.ts` | Suite agility | Multi-suite dispatch, unknown suite rejection |
 | `tests/backup-check.test.ts` | Key backup validation | Deterministic recovery and backup checks |
 | `tests/combiner.test.ts` | Hybrid combiner | Domain-separated ML-KEM + secp256k1 combiner |

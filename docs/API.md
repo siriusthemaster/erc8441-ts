@@ -8,7 +8,7 @@ Every export of `src/index.ts`, with its declaration, the errors it throws and t
 - **Throws.** A name with a hyphen is the `code` of a `StealthError`. The list holds for arguments of the declared type. An argument of another type can throw something else. An `async` function rejects instead of throwing.
 - **Scheme.** `3` is ERC-8441, `1` is the classical ERC-5564 scheme, `none` means it does not depend on a scheme. A function with a `suite` parameter uses schemeId 3 when it is left out.
 
-This package has no sender, scanner or key derivation for scheme 1. It only builds and reads the scheme 1 calldata, logs and registry entries.
+Scheme 1 support is the calldata, logs and registry entries, plus the sender, scanner and stealth key of [ERC-5564 scheme 1 and migration](#erc-5564-scheme-1-and-migration), which exist to migrate a scheme 1 wallet to scheme 3 and keep finding its old payments.
 
 Spending a stealth output is a secp256k1 signature under both schemes. The proof frame exports do not change that.
 
@@ -39,6 +39,8 @@ Spending a stealth output is a secp256k1 signature under both schemes. The proof
 - [Gas figures](#gas-figures): `src/estimates.ts`
 - [Proof frames (experimental)](#proof-frames-experimental): `src/eip8141.ts`
 - [Verifier pin](#verifier-pin): `src/verifier-pin.ts`
+- [Wallet adapter](#wallet-adapter): `src/adapter.ts`
+- [ERC-5564 scheme 1 and migration](#erc-5564-scheme-1-and-migration): `src/erc5564.ts`
 
 ## Constants
 
@@ -127,7 +129,7 @@ class StealthError extends Error {
 Every `code` a `StealthError` can carry.
 
 ```ts
-type StealthErrorCode = 'invalid-length' | 'invalid-scalar' | 'invalid-point' | 'invalid-key' | 'invalid-meta-address' | 'invalid-encapsulation-key' | 'key-mismatch' | 'no-valid-offset' | 'invalid-hex' | 'invalid-abi' | 'invalid-suite' | 'downgrade-refused' | 'unsupported-backup' | 'backup-checksum' | 'unpinned-verifier';
+type StealthErrorCode = 'invalid-length' | 'invalid-scalar' | 'invalid-point' | 'invalid-key' | 'invalid-meta-address' | 'invalid-encapsulation-key' | 'key-mismatch' | 'no-valid-offset' | 'invalid-hex' | 'invalid-abi' | 'invalid-suite' | 'downgrade-refused' | 'unsupported-backup' | 'backup-checksum' | 'unpinned-verifier' | 'unverified-deployment' | 'export-refused' | 'adapter-closed';
 ```
 
 - Throws: nothing, it is a type.
@@ -4207,3 +4209,746 @@ type TxParamEvalResult = {
 
 - Throws: nothing, it is a type.
 - Scheme: none
+
+## Wallet adapter
+
+### `ADAPTER_STAGES`
+
+The status line stages of a wallet adapter, in order. The line never moves back.
+
+```ts
+const ADAPTER_STAGES: readonly ['keys-ready', 'deployment-verified', 'scanned', 'closed'];
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `adapterSuite`
+
+The suite of an adapter KEM: `SCHEME_3` for `ML-KEM-1024`, `MLKEM768_LEGACY_SUITE` for `ML-KEM-768`.
+
+```ts
+function adapterSuite(kem: AdapterKem): HybridSuite;
+```
+
+- Throws: `invalid-suite` for any other name.
+- Scheme: 3
+
+### `codeHash`
+
+`keccak256` of runtime code given as hex, for building a `DeploymentPin`.
+
+```ts
+function codeHash(code: string): Hex;
+```
+
+- Throws: `invalid-hex`.
+- Scheme: none
+
+### `createStatusLine`
+
+A forward-only status line over `stages`, starting at `first`.
+
+```ts
+function createStatusLine<S extends string>(stages: readonly S[], first: S, text: string): StatusLine<S>;
+```
+
+- Throws: `invalid-length` for an unknown stage, and from `advance` for an unknown or earlier stage.
+- Scheme: none
+
+### `createWalletAdapter`
+
+One interface for the receive side: offline meta-address creation, scanning, payment preparation and confirmed export. Deterministic. No network, storage or clipboard access. See docs/WALLET-ADAPTER.md. The methods throw `adapter-closed` after `close()`, `unverified-deployment` before `useDeployment`, `export-refused` without the confirmation phrase, and `invalid-suite` for `registerRequest` on ML-KEM-768 or `clearLegacyRequest` on a wallet that was not migrated.
+
+```ts
+function createWalletAdapter(source: AdapterKeySource, options?: AdapterOptions): WalletAdapter;
+```
+
+- Throws: `invalid-suite`, `invalid-length`, `invalid-scalar`, `invalid-key`, `invalid-point`, `key-mismatch` (an ERC-5564 source that does not reproduce its descriptor).
+- Scheme: 1 and 3
+
+### `DEFAULT_ADAPTER_KEM`
+
+The KEM of a new adapter: `ML-KEM-1024`.
+
+```ts
+const DEFAULT_ADAPTER_KEM: AdapterKem;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: 3
+
+### `deploymentProbe`
+
+The `eth_chainId` and `eth_getCode` requests whose results make a `DeploymentObservation`. The caller sends them.
+
+```ts
+function deploymentProbe(pin: DeploymentPin): {
+    chainId: {
+        method: 'eth_chainId';
+        params: [];
+    };
+    announcerCode: {
+        method: 'eth_getCode';
+        params: [Hex, 'latest'];
+    };
+    registryCode: {
+        method: 'eth_getCode';
+        params: [Hex, 'latest'];
+    };
+};
+```
+
+- Throws: `unverified-deployment` when a pinned address is not a 20-byte hex address.
+- Scheme: none
+
+### `EXPORT_CONFIRMATIONS`
+
+The confirmation phrase each secret export of a wallet adapter needs.
+
+```ts
+const EXPORT_CONFIRMATIONS: Readonly<{
+    'tracking-key': 'export tracking key';
+    'spending-key': 'export spending key';
+    'stealth-key': 'export stealth key';
+    'recovery-kit': 'export recovery kit';
+}>;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `isVerifiedDeployment`
+
+True only for an object returned by `verifyDeployment`.
+
+```ts
+function isVerifiedDeployment(value: unknown): value is VerifiedDeployment;
+```
+
+- Throws: nothing.
+- Scheme: none
+
+### `metaAddressId`
+
+`keccak256(metaAddress)`, for comparing two adapters without printing a meta-address.
+
+```ts
+function metaAddressId(metaAddress: Uint8Array): Hex;
+```
+
+- Throws: nothing.
+- Scheme: none
+
+### `MLKEM768_LEGACY_SUITE`
+
+schemeId 3 with ML-KEM-768, the wire format before ERC-8441 PR 2410 (1250-byte meta-address, 1121-byte `epk || ct`). Not registered, so no registry lookup or length check picks it.
+
+```ts
+const MLKEM768_LEGACY_SUITE: HybridSuite;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: 3
+
+### `restoreWalletAdapter`
+
+Rebuild a wallet adapter from a `RecoveryKit`, from an empty state.
+
+```ts
+function restoreWalletAdapter(kit: RecoveryKit): WalletAdapter;
+```
+
+- Throws: `unsupported-backup` for an unknown kit version, and what `createWalletAdapter` throws.
+- Scheme: 1 and 3
+
+### `rpcQuantity`
+
+A non-negative integer as a JSON-RPC quantity (`0x` and lowercase hex, no leading zeros).
+
+```ts
+function rpcQuantity(value: bigint | number): Hex;
+```
+
+- Throws: `invalid-length` for a negative value.
+- Scheme: none
+
+### `verifyDeployment`
+
+Compare an observation with a pin. Returns the only kind of object the adapter accepts as a deployment.
+
+```ts
+function verifyDeployment(pin: DeploymentPin, observation: DeploymentObservation): VerifiedDeployment;
+```
+
+- Throws: `unverified-deployment` on another chain id, an invalid chain id or address, a contract with no code, code that is not hex, or code whose hash differs from the pin.
+- Scheme: none
+
+### `ActionState`
+
+Whether a UI may enable an action. A disabled action always says why.
+
+```ts
+type ActionState = {
+    enabled: true;
+} | {
+    enabled: false;
+    reason: string;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `AdapterAction`
+
+The actions `WalletAdapter.actions()` reports on.
+
+```ts
+type AdapterAction = 'displayMetaAddress' | 'register' | 'scan' | 'preparePayment' | 'exportStealthKey' | 'exportRecoveryKit';
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `AdapterKem`
+
+The KEM of a wallet adapter, chosen by name only, never guessed from a length.
+
+```ts
+type AdapterKem = 'ML-KEM-1024' | 'ML-KEM-768';
+```
+
+- Throws: nothing, it is a type.
+- Scheme: 3
+
+### `AdapterKeySource`
+
+Where the adapter keys come from: a 32-byte master, a keygen seed, or an ERC-5564 schemeId 1 wallet with its separate KEM secret.
+
+```ts
+type AdapterKeySource = {
+    master: Uint8Array;
+    startIndex?: number;
+} | {
+    seed: Uint8Array;
+} | {
+    erc5564: MigrationInput;
+    descriptor?: MigrationDescriptor;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: 1 and 3
+
+### `AdapterMatch`
+
+One payment found by `WalletAdapter.scan`. Holds no secret. `metadata` is unauthenticated.
+
+```ts
+type AdapterMatch = Readonly<{
+    id: string;
+    schemeId: number;
+    discovery: 'hybrid' | 'classical-only';
+    chainId: bigint;
+    stealthAddress: Hex;
+    caller: Hex;
+    metadata: Uint8Array;
+    blockNumber: bigint | null;
+    transactionHash: string | null;
+    logIndex: bigint | null;
+}>;
+```
+
+- Throws: nothing, it is a type.
+- Scheme: 1 and 3
+
+### `AdapterOptions`
+
+Options of `createWalletAdapter`.
+
+```ts
+type AdapterOptions = {
+    kem?: AdapterKem;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: 3
+
+### `AdapterStage`
+
+One of `ADAPTER_STAGES`.
+
+```ts
+type AdapterStage = (typeof ADAPTER_STAGES)[number];
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `BlockRef`
+
+A block number, or a block tag.
+
+```ts
+type BlockRef = bigint | number | 'latest' | 'earliest' | 'pending' | 'safe' | 'finalized';
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `CallRequest`
+
+The `to` and `data` of a contract call, as hex strings any EIP-1193 provider accepts.
+
+```ts
+type CallRequest = {
+    to: Hex;
+    data: Hex;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `DeploymentObservation`
+
+What the caller read from its node: `eth_chainId` and `eth_getCode` of the Announcer and the Registry.
+
+```ts
+type DeploymentObservation = {
+    chainId: number | bigint | string;
+    announcerCode: string;
+    registryCode: string;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `DeploymentPin`
+
+What a deployment must look like before the adapter shows anything: chain id, addresses and runtime code hashes. The caller supplies it.
+
+```ts
+type DeploymentPin = {
+    label: string;
+    chainId: number | bigint;
+    announcer: string;
+    registry: string;
+    announcerCodeHash: string;
+    registryCodeHash: string;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `LogFilter`
+
+An `eth_getLogs` filter for Announcement logs of one schemeId, JSON-RPC encoded.
+
+```ts
+type LogFilter = {
+    address: Hex;
+    topics: [Hex, Hex];
+    fromBlock: string;
+    toBlock: string;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `PaymentOptions`
+
+Options of `WalletAdapter.preparePayment`. `testing` and `testingSenderKey` are for tests only.
+
+```ts
+type PaymentOptions = {
+    value?: bigint;
+    allowClassicalFallback?: boolean;
+    testing?: TestRandomness;
+    testingSenderKey?: Uint8Array;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: 1 and 3
+
+### `PreparedPayment`
+
+A payment built by `WalletAdapter.preparePayment`: the `announce` call and, with a value, the funding transfer.
+
+```ts
+type PreparedPayment = {
+    schemeId: number;
+    discovery: 'hybrid' | 'classical-only';
+    stealthAddress: Hex;
+    viewTag: number;
+    announce: CallRequest;
+    transfer: {
+        to: Hex;
+        value: Hex;
+    } | null;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: 1 and 3
+
+### `RecoveryKit`
+
+Everything needed to rebuild a wallet adapter from an empty state. Secret.
+
+```ts
+type RecoveryKit = {
+    version: 1;
+    kem: AdapterKem;
+    keys: AdapterKeySource;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: 1 and 3
+
+### `RpcLog`
+
+A log as an EIP-1193 provider returns it. Only `topics` and `data` are required.
+
+```ts
+type RpcLog = {
+    address?: string;
+    topics: readonly string[];
+    data: string;
+    blockNumber?: string | null;
+    transactionHash?: string | null;
+    logIndex?: string | null;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `StatusLine`
+
+A forward-only status line, from `createStatusLine`.
+
+```ts
+type StatusLine<S extends string> = {
+    current(): {
+        stage: S;
+        text: string;
+    };
+    advance(stage: S, text: string): void;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `VerifiedDeployment`
+
+A deployment that passed `verifyDeployment`. Only that function makes one.
+
+```ts
+type VerifiedDeployment = Readonly<{
+    label: string;
+    chainId: bigint;
+    announcer: Hex;
+    registry: Hex;
+}>;
+```
+
+- Throws: nothing, it is a type.
+- Scheme: none
+
+### `WalletAdapter`
+
+The interface `createWalletAdapter` returns.
+
+```ts
+type WalletAdapter = {
+    readonly schemeId: number;
+    readonly kem: AdapterKem;
+    readonly migrated: boolean;
+    metaAddress(): Uint8Array;
+    legacyMetaAddress(): Uint8Array | null;
+    useDeployment(pin: DeploymentPin, observation: DeploymentObservation): VerifiedDeployment;
+    displayMetaAddress(chain?: string): string;
+    registerRequest(): CallRequest;
+    clearLegacyRequest(): CallRequest;
+    logFilters(range: {
+        fromBlock: BlockRef;
+        toBlock?: BlockRef;
+    }): LogFilter[];
+    scan(logs: Iterable<RpcLog>): AdapterMatch[];
+    preparePayment(recipient: {
+        metaAddress: Uint8Array;
+    } | {
+        entries: RegistryEntries;
+    }, options?: PaymentOptions): PreparedPayment;
+    export(kind: 'meta-address'): {
+        metaAddress: Uint8Array;
+        legacyMetaAddress: Uint8Array | null;
+    };
+    export(kind: 'tracking-key', options: {
+        confirm: string;
+    }): {
+        trackingKey: Uint8Array;
+        spendingPublicKey: Uint8Array;
+    };
+    export(kind: 'spending-key', options: {
+        confirm: string;
+    }): {
+        spendingKey: Uint8Array;
+    };
+    export(kind: 'stealth-key', options: {
+        confirm: string;
+        match: AdapterMatch;
+    }): {
+        stealthAddress: Hex;
+        stealthKey: Uint8Array;
+    };
+    export(kind: 'recovery-kit', options: {
+        confirm: string;
+    }): RecoveryKit;
+    status(): {
+        stage: AdapterStage;
+        text: string;
+    };
+    actions(): Record<AdapterAction, ActionState>;
+    close(): void;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: 1 and 3
+
+## ERC-5564 scheme 1 and migration
+
+### `createErc5564Scanner`
+
+A schemeId 1 scanner from the viewing key and the spending public key.
+
+```ts
+function createErc5564Scanner(viewingKey: Uint8Array, spendingPublicKey: Uint8Array): Erc5564Scanner;
+```
+
+- Throws: `invalid-scalar`, `invalid-point`.
+- Scheme: 1
+
+### `decodeErc5564MetaAddress`
+
+Split and validate a 66-byte schemeId 1 meta-address. Both halves must be compressed points.
+
+```ts
+function decodeErc5564MetaAddress(bytes: Uint8Array): {
+    spendingPublicKey: Uint8Array;
+    viewingPublicKey: Uint8Array;
+};
+```
+
+- Throws: `invalid-meta-address`, `invalid-point`.
+- Scheme: 1
+
+### `ERC5564_META_ADDRESS_LENGTH`
+
+Length of a schemeId 1 meta-address, `spending_pk(33) || viewing_pk(33)`.
+
+```ts
+const ERC5564_META_ADDRESS_LENGTH = 66;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: 1
+
+### `ERC5564_SCHEME_ID`
+
+ERC-5564 schemeId 1. Discovery privacy is classical only.
+
+```ts
+const ERC5564_SCHEME_ID = 1;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: 1
+
+### `erc5564MetaAddress`
+
+The 66-byte schemeId 1 meta-address `spending_pk || viewing_pk` of a key pair.
+
+```ts
+function erc5564MetaAddress(keys: Erc5564Keys): Uint8Array;
+```
+
+- Throws: `invalid-scalar`.
+- Scheme: 1
+
+### `erc5564StealthKey`
+
+`(p_spend + h) mod n` for a schemeId 1 match, checked against the matched address.
+
+```ts
+function erc5564StealthKey(spendingKey: Uint8Array, match: Erc5564Match): Uint8Array;
+```
+
+- Throws: `invalid-scalar`, `no-valid-offset`, `key-mismatch`.
+- Scheme: 1
+
+### `generateErc5564StealthAddress`
+
+ERC-5564 schemeId 1 `generateStealthAddress`: `ss = p_sender * P_view`, `h = keccak256(ss)`, view tag `h[0]`, `P_stealth = P_spend + h*G`. The sender key is fresh from the platform CSPRNG unless `testing.senderKey` is given (tests only).
+
+```ts
+function generateErc5564StealthAddress(metaAddress: Uint8Array, testing?: {
+    senderKey: Uint8Array;
+}): GeneratedStealthAddress;
+```
+
+- Throws: `invalid-meta-address`, `invalid-point`, `invalid-scalar`, `no-valid-offset`.
+- Scheme: 1
+
+### `migrateErc5564Keys`
+
+Migrate ERC-5564 schemeId 1 keys to ERC-8441: the schemeId 3 keys and a public, secret-free descriptor. Deterministic.
+
+```ts
+function migrateErc5564Keys(input: MigrationInput, suite?: HybridSuite): KeyGenOutput & {
+    descriptor: MigrationDescriptor;
+};
+```
+
+- Throws: `invalid-scalar`, `invalid-length`, `invalid-key`.
+- Scheme: 1 and 3
+
+### `MIGRATION_KEM_LABEL`
+
+Domain label of the migration KEM seed, bound with the suite into the HKDF `info`.
+
+```ts
+const MIGRATION_KEM_LABEL = "erc8441-ts/erc5564-migration/kem/v1";
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: 3
+
+### `MIGRATION_KEM_SECRET_LENGTH`
+
+Length of the separate secret the migration KEM seed comes from: 32 bytes.
+
+```ts
+const MIGRATION_KEM_SECRET_LENGTH = 32;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: 3
+
+### `migrationKeygenSeed`
+
+The schemeId 3 keygen seed of a migrated ERC-5564 wallet: `spendingKey || viewingKey || kemSeed`, with the KEM seed from HKDF-SHA256 over the separate KEM secret.
+
+```ts
+function migrationKeygenSeed(input: MigrationInput, suite?: HybridSuite): Uint8Array;
+```
+
+- Throws: `invalid-scalar`, `invalid-length`, `invalid-key` (an all-zero KEM secret, or one equal to a secp256k1 key).
+- Scheme: 1 and 3
+
+### `scanErc5564Announcement`
+
+Scan one announcement under schemeId 1. `null` for every skip, never a throw on a malformed announcement.
+
+```ts
+function scanErc5564Announcement(scanner: Erc5564Scanner, announcement: AnnouncementFields): Erc5564Match | null;
+```
+
+- Throws: nothing for a scanner made by `createErc5564Scanner`.
+- Scheme: 1
+
+### `verifyMigrationDescriptor`
+
+Check that the keys reproduce a migration descriptor, before any scan.
+
+```ts
+function verifyMigrationDescriptor(descriptor: MigrationDescriptor, input: MigrationInput, suite?: HybridSuite): void;
+```
+
+- Throws: `invalid-key` (unknown descriptor), `invalid-suite`, `key-mismatch`, and what `migrateErc5564Keys` throws.
+- Scheme: 1 and 3
+
+### `Erc5564Keys`
+
+The secp256k1 spending and viewing keys of an ERC-5564 schemeId 1 wallet.
+
+```ts
+type Erc5564Keys = {
+    spendingKey: Uint8Array;
+    viewingKey: Uint8Array;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: 1
+
+### `Erc5564Match`
+
+A schemeId 1 hit. `hashedSecret` is `keccak256(ss)`.
+
+```ts
+type Erc5564Match = {
+    chainId?: bigint;
+    stealthAddress: Hex;
+    hashedSecret: Uint8Array;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: 1
+
+### `Erc5564Scanner`
+
+What a schemeId 1 scanner holds: the viewing key and the spending public key.
+
+```ts
+type Erc5564Scanner = {
+    viewingKey: Uint8Array;
+    spendingPublicKey: Uint8Array;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: 1
+
+### `MigrationDescriptor`
+
+Public, secret-free record of an ERC-5564 migration, for checking a restore.
+
+```ts
+type MigrationDescriptor = {
+    version: 1;
+    kind: 'erc5564-to-erc8441';
+    legacySchemeId: typeof ERC5564_SCHEME_ID;
+    legacyMetaAddress: Hex;
+    schemeId: number;
+    kem: string;
+    metaAddressHash: Hex;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: 1 and 3
+
+### `MigrationInput`
+
+Input to the ERC-5564 migration: the two secp256k1 keys and a separate 32-byte KEM secret that MUST NOT be derived from them.
+
+```ts
+type MigrationInput = Erc5564Keys & {
+    kemSecret: Uint8Array;
+};
+```
+
+- Throws: nothing, it is a type.
+- Scheme: 1 and 3
